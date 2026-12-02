@@ -6,7 +6,13 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "test": "node --disable-warning=ExperimentalWarning --test"
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --env-file-if-exists=.env --test",
+    "db:setup": "node --env-file=.env scripts/db-setup.mjs",
+    "db:seed": "node --env-file=.env scripts/db-seed.mjs",
+    "test:db": "node --env-file=.env scripts/db-test.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
   }
 }

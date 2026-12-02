@@ -17,7 +17,7 @@ cd admitere360
 npm start
 ```
 
-Apoi deschizi http://localhost:3000. Nu trebuie `npm install`, proiectul nu are pachete externe. Opresti serverul cu Ctrl+C.
+Apoi deschizi http://localhost:3000. Pentru componentele PostgreSQL adaugate in ADMITERE-48, ruleaza mai intai `npm install` (dependinta `pg`). Opresti serverul cu Ctrl+C.
 
 Teste: `npm test`
 
@@ -47,3 +47,24 @@ Datele se salveaza in `data/roadmitere.db`. Ca sa pornesti de la zero, stergi fo
 - Nu lucram direct pe `main`.
 - Nu punem in repository parole, chei, fisiere `.env` sau baze de date.
 - Folosim doar date fictive (ex. `ana@exemplu.demo`).
+
+## ADMITERE-48: PostgreSQL (branch de structura date)
+
+Pornirea serverului de login este in continuare responsabilitatea PR #2. Pentru baza de date:
+
+1. Creeaza in pgAdmin o baza NOUA: `admitere360_v2` (fara a sterge `admitere360`).
+2. `npm install` / Windows PowerShell: `npm.cmd install`.
+3. Copiaza `.env.example` in `.env`, completeaza local `DATABASE_URL`. Nu trimite parola.
+4. `npm run db:setup` / `npm.cmd run db:setup`.
+5. `npm run db:seed` / `npm.cmd run db:seed`.
+6. `npm test` / `npm.cmd test` (teste de modele, fara baza de date).
+7. `npm run test:db` / `npm.cmd run test:db` (test cu baza de date).
+
+Conturi demo rezervate pentru autentificarea din PR #2 (parola de demonstratie `demo1234`):
+- candidat: `ana@exemplu.demo`
+- operator: `operator@aurora.demo`
+- administrator: `admin@aurora.demo`
+
+Profiluri fictive suplimentare: `andrei.popescu@example.com`, `maria.ionescu@example.com`.
+Scriptul de seed adauga conturile si profilurile in baza de date de demonstratie.
+Pentru detalii tehnice: [docs/ADMITERE-48-structura-date.md](docs/ADMITERE-48-structura-date.md).
