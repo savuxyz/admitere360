@@ -26,6 +26,6 @@ Nu incarcati `.env`, parole reale, fisiere `.db` ori date personale reale in Git
 
 ## Integrare de catre colegii responsabili
 
-Autentificarea existenta in PR #2 foloseste in prezent `node:sqlite`. Colegul de la ADMITERE-49 va inlocui accesul sincron cu `pg` asincron, pastrand hashul `scrypt`, formatul sesiunilor si rolurile. Nu am modificat `server.js` si nici rutele de login. Pentru ADMITERE-50 se poate reutiliza functia `getProfileByUserId` din `src/db/postgres.js` dupa verificarea sesiunii pe server. ADMITERE-100 necesita testare autentificata prin API dupa integrare.
+Autentificarea (ADMITERE-49, `server.js`) foloseste aceasta schema prin `pg`: la pornire ruleaza `sql/001_initial_schema.sql` si creeaza conturile demo daca lipsesc. Pentru ADMITERE-50 se poate reutiliza functia `getProfileByUserId` din `src/db/postgres.js` dupa verificarea sesiunii pe server. ADMITERE-100 necesita testare autentificata prin API dupa integrare.
 
 Scriptul SQL foloseste `CREATE TABLE IF NOT EXISTS`; acesta **nu migreaza** tabelele existente cu coloane romanesti. Testati intai intr-o baza noua. Doar dupa validare se decide impreuna cu echipa migratia datelor existente.

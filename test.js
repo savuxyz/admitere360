@@ -1,14 +1,24 @@
 // teste pt ADMITERE-49, dupa cazurile din ADMITERE-63 (sectiunea 8), ADMITERE-81 si ADMITERE-53
-// rulare: npm test
+// rulare: npm test (pe baza din TEST_DATABASE_URL, care se goleste la fiecare rulare)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { openDb, createApp } from './server.js';
 
-const db = openDb(':memory:');
+const URL_TEST = process.env.TEST_DATABASE_URL;
+// testele sterg tot din baza, deci refuzam orice baza care nu e clar de test (ex. cea de pe VPS)
+if (!URL_TEST || !/test/i.test(new URL(URL_TEST).pathname)) {
+  throw new Error('Seteaza TEST_DATABASE_URL catre o baza de test, ex. postgresql://localhost:5432/admitere360_test');
+}
+const fresh = await openDb(URL_TEST);
+await fresh.query('TRUNCATE users CASCADE');
+await fresh.end();
+const db = await openDb(URL_TEST); // pune la loc conturile demo
+const row = async (sql, params) => (await db.query(sql, params)).rows[0];
+
 const server = http.createServer(createApp(db)).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
-test.after(() => server.close());
+test.after(async () => { server.close(); await db.end(); });
 
 async function call(method, path, data) {
   const r = await fetch(base + path, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data && JSON.stringify(data) });
@@ -20,9 +30,9 @@ const cont = (email, parola = 'parola123') => ({ email, parola, confirmare: paro
 test('ADMITERE-68: cont nou cu date valide', async () => {
   const r = await call('POST', '/api/register', cont('ana.pop@exemplu.demo'));
   assert.equal(r.status, 201);
-  const u = db.prepare('SELECT role, email_verified, password_hash FROM users WHERE email = ?').get('ana.pop@exemplu.demo');
+  const u = await row('SELECT role, email_verified, password_hash FROM users WHERE email = $1', ['ana.pop@exemplu.demo']);
   assert.equal(u.role, 'candidate');
-  assert.equal(u.email_verified, 1);
+  assert.equal(u.email_verified, true);
   assert.ok(!u.password_hash.includes('parola123'));
 });
 
@@ -31,7 +41,7 @@ test('ADMITERE-68: acelasi e-mail nu face al doilea cont', async () => {
   const r = await call('POST', '/api/register', cont('DUBLU@exemplu.demo'));
   assert.equal(r.status, 400);
   assert.equal(r.body.erori.email, 'Există deja un cont cu această adresă.');
-  assert.equal(db.prepare('SELECT COUNT(*) n FROM users WHERE email = ?').get('dublu@exemplu.demo').n, 1);
+  assert.equal((await row('SELECT COUNT(*)::int n FROM users WHERE lower(email) = $1', ['dublu@exemplu.demo'])).n, 1);
 });
 
 test('ADMITERE-68: campuri lipsa si gresite', async () => {
@@ -52,7 +62,7 @@ test('ADMITERE-68: campuri lipsa si gresite', async () => {
 
 test('ADMITERE-68: rolul nu se poate alege din cerere', async () => {
   await call('POST', '/api/register', { ...cont('hacker@exemplu.demo'), role: 'admin', rol: 'admin' });
-  assert.equal(db.prepare('SELECT role FROM users WHERE email = ?').get('hacker@exemplu.demo').role, 'candidate');
+  assert.equal((await row('SELECT role FROM users WHERE email = $1', ['hacker@exemplu.demo'])).role, 'candidate');
 });
 
 // pastreaza cookie-ul de sesiune intre cereri, ca un browser
@@ -111,7 +121,7 @@ test('ADMITERE-70: dupa 5 parole gresite contul se blocheaza 15 minute', async (
   // nici parola buna nu merge cat e blocat
   assert.equal((await call('POST', '/api/login', { ...gresit, parola: 'parola123' })).status, 429);
   // dupa 15 minute merge iar
-  db.prepare('UPDATE users SET locked_until = 0 WHERE email = ?').run('blocat@exemplu.demo');
+  await db.query('UPDATE users SET locked_until = 0 WHERE email = $1', ['blocat@exemplu.demo']);
   assert.equal((await call('POST', '/api/login', { ...gresit, parola: 'parola123' })).status, 200);
 });
 

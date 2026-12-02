@@ -1,45 +1,31 @@
 import http from 'node:http';
-import { readFileSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createPool } from './src/db/postgres.js';
 
 const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
+const SCHEMA = readFileSync(new URL('./sql/001_initial_schema.sql', import.meta.url), 'utf8');
 
-// baza de date, tabelele sunt cele din ADMITERE-63 sectiunea 7
-export function openDb(path) {
-  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
-  const db = new DatabaseSync(path);
-  db.exec(`
-    PRAGMA foreign_keys = ON;
-    CREATE TABLE IF NOT EXISTS users (
-      id             TEXT PRIMARY KEY,
-      email          TEXT NOT NULL UNIQUE,
-      password_hash  TEXT NOT NULL,
-      email_verified INTEGER NOT NULL DEFAULT 0,
-      role           TEXT NOT NULL DEFAULT 'candidate' CHECK (role IN ('candidate', 'operator', 'admin')),
-      failed_logins  INTEGER NOT NULL DEFAULT 0,
-      locked_until   INTEGER NOT NULL DEFAULT 0,
-      created_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE IF NOT EXISTS sessions (
-      token      TEXT PRIMARY KEY,
-      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at INTEGER NOT NULL
-    );
-  `);
-  seedDemo(db);
+// baza de date PostgreSQL (ADMITERE-48): la pornire se creeaza tabelele si conturile demo daca lipsesc,
+// ca proiectul sa porneasca cu o singura comanda (ADMITERE-20 M12)
+export async function openDb(connectionString) {
+  const db = createPool(connectionString);
+  await db.query(SCHEMA);
+  await seedDemo(db);
   return db;
 }
 
 // conturile demo din ADMITERE-63 (Candidat, Operator Aurora, Administrator Aurora)
-export const DEMO_PASSWORD = 'demo1234';
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'demo1234';
 const DEMO = [['ana@exemplu.demo', 'candidate'], ['operator@aurora.demo', 'operator'], ['admin@aurora.demo', 'admin']];
-function seedDemo(db) {
-  const add = db.prepare('INSERT INTO users (id, email, password_hash, email_verified, role) VALUES (?, ?, ?, 1, ?)');
-  const has = db.prepare('SELECT 1 FROM users WHERE email = ?');
-  for (const [email, role] of DEMO) if (!has.get(email)) add.run(randomUUID(), email, hashPassword(DEMO_PASSWORD), role);
+async function seedDemo(db) {
+  for (const [email, role] of DEMO) {
+    await db.query(
+      'INSERT INTO users (email, password_hash, email_verified, role) VALUES ($1, $2, TRUE, $3) ON CONFLICT DO NOTHING',
+      [email, hashPassword(DEMO_PASSWORD), role],
+    );
+  }
 }
 
 // parole (scrypt cu salt, nu se salveaza niciodata in clar)
@@ -89,7 +75,9 @@ const SESSION_DAYS = 7;
 const MAX_TRIES = 5;
 const LOCK_MINUTES = 15;
 const MAX_BODY = 10_000;
-const cookie = (token, maxAge) => `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+// pe VPS site-ul merge pe https, acolo cookie-ul primeste si Secure (NODE_ENV=production)
+const SECURE = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+const cookie = (token, maxAge) => `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${SECURE}`;
 // no-store ca dupa logout butonul Back sa nu mai arate pagina din cache (ADMITERE-81 TC-06)
 const NO_CACHE = { 'Cache-Control': 'no-store' };
 
@@ -119,64 +107,72 @@ function readJson(req) {
 const DUMMY_HASH = hashPassword('nu-exista-1');
 
 export function createApp(db) {
+  const one = async (sql, params) => (await db.query(sql, params)).rows[0];
   const q = {
-    userByEmail: db.prepare('SELECT id, password_hash, role, failed_logins, locked_until FROM users WHERE email = ?'),
-    setFails: db.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?'),
+    userByEmail: (email) => one('SELECT id, password_hash, role, failed_logins, locked_until FROM users WHERE lower(email) = $1', [email]),
+    setFails: (n, until, id) => db.query('UPDATE users SET failed_logins = $1, locked_until = $2 WHERE id = $3', [n, until, id]),
     // rolul nu vine din cerere, orice cont nou e candidat
-    insertUser: db.prepare("INSERT INTO users (id, email, password_hash, email_verified, role) VALUES (?, ?, ?, 1, 'candidate')"),
-    insertSession: db.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)'),
-    deleteSession: db.prepare('DELETE FROM sessions WHERE token = ?'),
-    sessionUser: db.prepare('SELECT u.id, u.email, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?'),
+    insertUser: (email, hash) => db.query("INSERT INTO users (email, password_hash, email_verified, role) VALUES ($1, $2, TRUE, 'candidate')", [email, hash]),
+    insertSession: (token, userId, expires) => db.query('INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)', [token, userId, expires]),
+    deleteSession: (token) => db.query('DELETE FROM sessions WHERE token = $1', [token]),
+    sessionUser: (token, now) => one('SELECT u.id, u.email, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > $2', [token, now]),
   };
 
   // sesiunea e un token random in cookie HttpOnly, salvat in baza de date
   const tokenOf = (req) => /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
-  const currentUser = (req) => {
+  const currentUser = async (req) => {
     const t = tokenOf(req);
-    return t ? q.sessionUser.get(t, Date.now()) : undefined;
+    return t ? q.sessionUser(t, Date.now()) : undefined;
   };
-  const startSession = (userId) => {
+  const startSession = async (userId) => {
     const token = randomBytes(32).toString('hex');
-    q.insertSession.run(token, userId, Date.now() + SESSION_DAYS * 864e5);
+    await q.insertSession(token, userId, Date.now() + SESSION_DAYS * 864e5);
     return { 'Set-Cookie': cookie(token, SESSION_DAYS * 86400) };
   };
 
   const routes = {
     // confirmarea pe e-mail e simulata in demo (ADMITERE-20), contul e confirmat direct
-    'POST /api/register': (req, res, b) => {
+    'POST /api/register': async (req, res, b) => {
       const [email, e] = checkRegister(b);
-      if (!e.email && q.userByEmail.get(email)) e.email = 'Există deja un cont cu această adresă.';
+      if (!e.email && await q.userByEmail(email)) e.email = 'Există deja un cont cu această adresă.';
       if (Object.keys(e).length) return send(res, 400, { erori: e });
-      q.insertUser.run(randomUUID(), email, hashPassword(b.parola));
+      try {
+        await q.insertUser(email, hashPassword(b.parola));
+      } catch (err) {
+        // doua cereri simultane cu acelasi e-mail: indexul unic o opreste pe a doua
+        if (err.code === '23505') return send(res, 400, { erori: { email: 'Există deja un cont cu această adresă.' } });
+        throw err;
+      }
       send(res, 201, { ok: true });
     },
-    'POST /api/login': (req, res, b) => {
+    'POST /api/login': async (req, res, b) => {
       const [email, e] = checkLogin(b);
       if (Object.keys(e).length) return send(res, 400, { erori: e });
-      const u = q.userByEmail.get(email);
+      const u = await q.userByEmail(email);
       const now = Date.now();
       const locked = { eroare: `Prea multe încercări. Încearcă din nou peste ${LOCK_MINUTES} minute.` };
-      if (u && u.locked_until > now) return send(res, 429, locked);
+      // BIGINT vine din pg ca text
+      if (u && Number(u.locked_until) > now) return send(res, 429, locked);
       if (!verifyPassword(b.parola, u?.password_hash ?? DUMMY_HASH) || !u) {
         // dupa 5 greseli la rand contul se blocheaza 15 minute (ADMITERE-63)
         if (u) {
           const n = u.failed_logins + 1;
-          if (n >= MAX_TRIES) { q.setFails.run(0, now + LOCK_MINUTES * 60_000, u.id); return send(res, 429, locked); }
-          q.setFails.run(n, 0, u.id);
+          if (n >= MAX_TRIES) { await q.setFails(0, now + LOCK_MINUTES * 60_000, u.id); return send(res, 429, locked); }
+          await q.setFails(n, 0, u.id);
         }
         return send(res, 401, { eroare: 'E-mailul sau parola sunt incorecte.' });
       }
-      q.setFails.run(0, 0, u.id);
-      send(res, 200, { rol: u.role }, startSession(u.id));
+      await q.setFails(0, 0, u.id);
+      send(res, 200, { rol: u.role }, await startSession(u.id));
     },
-    'POST /api/logout': (req, res) => {
+    'POST /api/logout': async (req, res) => {
       const t = tokenOf(req);
-      if (t) q.deleteSession.run(t);
+      if (t) await q.deleteSession(t);
       send(res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) });
     },
     // cine e logat, de aici interfata stie ce sa arate
-    'GET /api/me': (req, res) => {
-      const u = currentUser(req);
+    'GET /api/me': async (req, res) => {
+      const u = await currentUser(req);
       if (!u) return send(res, 401, { eroare: 'Trebuie să te autentifici.' });
       send(res, 200, { email: u.email, rol: u.role });
     },
@@ -199,10 +195,11 @@ export function createApp(db) {
         body = await readJson(req);
         if (!body || typeof body !== 'object' || Array.isArray(body)) return send(res, 400, { eroare: 'Cerere invalidă.' });
       }
-      handler(req, res, body);
+      await handler(req, res, body);
     } catch (err) {
       if (err.status) return send(res, err.status, { eroare: 'Cerere invalidă.' });
-      console.error(err.message);
+      // doar codul erorii in log, fara date din cerere (ADMITERE-20 M01, ADMITERE-53 regula 8)
+      console.error('eroare server', err.code ?? err.name);
       send(res, 500, { eroare: 'A apărut o eroare. Încearcă din nou.' });
     }
   };
@@ -210,6 +207,8 @@ export function createApp(db) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 3000);
-  const db = openDb(process.env.ADMITERE_DB ?? 'data/roadmitere.db');
-  http.createServer(createApp(db)).listen(port, '127.0.0.1', () => console.log(`RoAdmitere pornit: http://localhost:${port}`));
+  // pe VPS ramane 127.0.0.1, in spatele nginx; HOST se schimba doar daca e nevoie
+  const host = process.env.HOST ?? '127.0.0.1';
+  const db = await openDb();
+  http.createServer(createApp(db)).listen(port, host, () => console.log(`RoAdmitere pornit: http://localhost:${port}`));
 }
