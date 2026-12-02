@@ -1,15 +1,15 @@
 # ADMITERE-48 — Structura PostgreSQL cont, profil si educatie
 
-Aceasta varianta respecta directia comunicata in comentariul Jira ADMITERE-48 din 27 noiembrie 2026 si compatibilitatea cu implementarea demo de pe branch-ul ADMITERE-49-autentificare. **Documentul Word atasat la ADMITERE-63 nu a putut fi descarcat automat**; echipa trebuie sa confirme numele exacte ale tuturor campurilor inainte de merge.
+Numele tabelelor si coloanelor sunt cele din ADMITERE-63 sectiunea 7. Structura e compatibila cu autentificarea de pe branch-ul ADMITERE-49-autentificare.
 
 ## Tabele si relatii
 
 - `users`: UUID `id`, `email`, `password_hash`, `role`, `email_verified`, `failed_logins`, `locked_until`, `created_at`.
-- `profiles`: UUID `id`, `user_id` unic si cheie externa catre `users`, `last_name`, `first_name`, `birth_date`, `phone`, `county`, timestampuri. Campurile personale sunt optionale (profil partial).
-- `education`: `profile_id` unic/cheie externa catre `profiles`, `high_school`, `graduation_year`, `bac_average`, timestampuri; toate datele educationale sunt optionale.
+- `profiles`: UUID `id`, `user_id` unic si cheie externa catre `users`, `last_name`, `first_name`, `birth_date`, `citizenship` (cod de tara, ex. `RO`), `phone`, `address_locality`, `address_street`, `current_step` (1-3), `is_complete`, timestampuri. Campurile din formular sunt optionale (profil partial); `current_step` si `is_complete` le seteaza serverul.
+- `education`: `user_id` cheie primara si externa catre `users`, `study_country`, `high_school`, `graduation_year` (1990..anul curent + 1), `track` (profilul), `bac_status`, `bac_average` (6-10, obligatorie doar daca a promovat, verificat in API), `studied_abroad`, timestampuri.
 - `sessions`: `token`, `user_id`, `expires_at` si `created_at`.
 
-Relatii: `users` 1 la 0..1 `profiles`; `profiles` 1 la 0..1 `education`; `users` 1 la N `sessions`. Termenele si candidaturile vor fi tabele separate.
+Relatii: `users` 1 la 0..1 `profiles`; `users` 1 la 0..1 `education`; `users` 1 la N `sessions`. Termenele si candidaturile vor fi tabele separate.
 
 `locked_until` si `expires_at` folosesc **BIGINT in milisecunde de la epoch**, pentru a permite refolosirea logicii de timp din PR #2. `email_verified` este BOOLEAN in PostgreSQL (nu INTEGER ca in SQLite).
 

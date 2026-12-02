@@ -16,13 +16,13 @@ try {
     );
     ids.push(r.rows[0].id);
   }
-  const firstProfile = await client.query(
-    'INSERT INTO public.profiles (user_id,first_name,last_name) VALUES ($1,$2,$3) RETURNING id',
+  await client.query(
+    'INSERT INTO public.profiles (user_id,first_name,last_name) VALUES ($1,$2,$3)',
     [ids[0], 'Andrei', 'Popescu']
   );
   await client.query(
-    'INSERT INTO public.education (profile_id,high_school,graduation_year,bac_average) VALUES ($1,$2,$3,$4)',
-    [firstProfile.rows[0].id, 'Liceul Meridian', 2026, 9.25]
+    'INSERT INTO public.education (user_id,high_school,graduation_year,bac_average) VALUES ($1,$2,$3,$4)',
+    [ids[0], 'Liceul Meridian', 2026, 9.25]
   );
   await client.query('INSERT INTO public.profiles (user_id) VALUES ($1)', [ids[1]]);
   console.log('PASS 1 - INSERT: doua profiluri, dintre care unul incomplet');
@@ -33,8 +33,11 @@ try {
   assert.equal((await getProfileByUserId(client, ids[1])).first_name, null);
   console.log('PASS 2 - SELECT/JOIN: profiles + education');
 
-  await client.query('UPDATE public.profiles SET county = $1 WHERE user_id = $2', ['Iasi', ids[0]]);
-  assert.equal((await getProfileByUserId(client, ids[0])).county, 'Iasi');
+  await client.query('UPDATE public.profiles SET address_locality = $1, current_step = 2 WHERE user_id = $2', ['Iasi', ids[0]]);
+  const updated = await getProfileByUserId(client, ids[0]);
+  assert.equal(updated.address_locality, 'Iasi');
+  assert.equal(updated.current_step, 2);
+  assert.equal(updated.is_complete, false);
   console.log('PASS 3 - UPDATE: profil dupa user_id');
 
   await client.query('SAVEPOINT duplicate_profile');

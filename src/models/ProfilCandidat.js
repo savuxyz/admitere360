@@ -1,7 +1,11 @@
 // Profil personal: users 1 - 0..1 profiles. Toate campurile personale pot lipsi.
 // Formularele NU au voie sa furnizeze id/user_id din sesiune.
-const FIELDS = ['lastName', 'firstName', 'birthDate', 'phone', 'county'];
-const COLUMN = { lastName: 'last_name', firstName: 'first_name', birthDate: 'birth_date', phone: 'phone', county: 'county' };
+// current_step si is_complete le seteaza serverul, nu vin din formular.
+const COLUMN = {
+  lastName: 'last_name', firstName: 'first_name', birthDate: 'birth_date', citizenship: 'citizenship',
+  phone: 'phone', addressLocality: 'address_locality', addressStreet: 'address_street'
+};
+const FIELDS = Object.keys(COLUMN);
 const isUuid = (v) => typeof v === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
@@ -35,20 +39,23 @@ export class ProfilCandidat {
     return new ProfilCandidat({
       id: row.id, userId: row.user_id,
       lastName: row.last_name, firstName: row.first_name,
-      birthDate: dateIso(row.birth_date), phone: row.phone, county: row.county,
+      birthDate: dateIso(row.birth_date), citizenship: row.citizenship, phone: row.phone,
+      addressLocality: row.address_locality, addressStreet: row.address_street,
+      currentStep: row.current_step, isComplete: row.is_complete,
       createdAt: row.created_at, updatedAt: row.updated_at
     });
   }
 
   valideaza() {
     const errors = [];
-    for (const [field, max] of [['lastName',100],['firstName',100],['phone',20],['county',50]]) {
+    for (const [field, max] of [['lastName',50],['firstName',50],['phone',20],['addressLocality',100],['addressStreet',150]]) {
       const value = this[field];
       if (value != null && (typeof value !== 'string' || !value.trim() || value.length > max)) {
         errors.push(`${field}: text invalid sau prea lung (maximum ${max}).`);
       }
     }
     if (!validDate(this.birthDate)) errors.push('birthDate: data invalida sau viitoare.');
+    if (this.citizenship != null && !/^[A-Z]{2}$/.test(this.citizenship)) errors.push('citizenship: cod de tara din 2 litere.');
     return errors;
   }
 

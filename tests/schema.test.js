@@ -11,9 +11,9 @@ test('profilele sunt legate unic de conturi', () => {
   assert.match(sql, /user_id UUID NOT NULL UNIQUE REFERENCES public\.users\(id\)/);
 });
 test('educatia este separata de profil', () => {
-  assert.match(sql, /profile_id UUID PRIMARY KEY REFERENCES public\.profiles\(id\)/);
+  assert.match(sql, /user_id UUID PRIMARY KEY REFERENCES public\.users\(id\)/);
 });
 test('datele profilului sunt optionale', () => {
-  assert.match(sql, /last_name VARCHAR\(100\),/);
+  assert.match(sql, /last_name VARCHAR\(50\),/);
   assert.match(sql, /birth_date DATE,/);
 });

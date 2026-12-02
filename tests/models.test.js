@@ -27,35 +27,47 @@ test('ID-ul contului vine doar din sesiune', () => {
 });
 test('Profil: mapping SQL -> JS -> SQL', () => {
   const p = ProfilCandidat.dinBazaDeDate({ id: PROF, user_id: USER, first_name: 'Ana',
-    last_name: 'Popescu', birth_date: new Date('2007-03-14T12:00:00Z'), phone: null, county: 'Iasi' });
+    last_name: 'Popescu', birth_date: new Date('2007-03-14T12:00:00Z'), citizenship: 'RO', phone: null,
+    address_locality: 'Iasi', address_street: 'Str. Exemplu 1', current_step: 2, is_complete: false });
   assert.equal(p.lastName, 'Popescu');
-  assert.equal(p.catreBazaDeDate(USER).birth_date, '2007-03-14');
+  assert.equal(p.currentStep, 2);
+  const row = p.catreBazaDeDate(USER);
+  assert.equal(row.birth_date, '2007-03-14');
+  assert.equal(row.address_locality, 'Iasi');
+  assert.equal('current_step' in row, false);
+});
+test('Profil: pasul si starea de completare nu vin din formular', () => {
+  const p = ProfilCandidat.dinFormular({ firstName: 'Ana', currentStep: 3, isComplete: true });
+  assert.equal(p.currentStep, undefined);
+  assert.equal(p.isComplete, undefined);
 });
 test('Profil: data inexistenta respinsa', () => {
   const p = ProfilCandidat.dinFormular({ birthDate: '2007-02-31' });
   assert.equal(p.valideaza().length, 1);
 });
-test('Profil: nume prea lung respins', () => {
-  const p = ProfilCandidat.dinFormular({ lastName: 'X'.repeat(101) });
-  assert.equal(p.valideaza().length, 1);
+test('Profil: nume prea lung si cetatenie gresita respinse', () => {
+  const p = ProfilCandidat.dinFormular({ lastName: 'X'.repeat(51), citizenship: 'Romania' });
+  assert.equal(p.valideaza().length, 2);
 });
 test('Educatie: formular partial si mapare', () => {
-  const e = Educatie.dinFormular({ highSchool: ' Colegiul Exemplu ', graduationYear: '2026',
-    bacAverage: '9.25', profile_id: USER });
+  const e = Educatie.dinFormular({ studyCountry: 'RO', highSchool: ' Colegiul Exemplu ', graduationYear: '2026',
+    track: 'Matematica-informatica', bacStatus: 'Promovat', bacAverage: '9.25', user_id: PROF });
   assert.deepEqual(e.valideaza(), []);
-  assert.equal(e.profileId, undefined);
-  assert.deepEqual(e.catreBazaDeDate(PROF), {
-    profile_id: PROF, high_school: 'Colegiul Exemplu', graduation_year: 2026, bac_average: 9.25
+  assert.equal(e.userId, undefined);
+  assert.deepEqual(e.catreBazaDeDate(USER), {
+    user_id: USER, study_country: 'RO', high_school: 'Colegiul Exemplu', graduation_year: 2026,
+    track: 'Matematica-informatica', bac_status: 'Promovat', bac_average: 9.25, studied_abroad: false
   });
 });
 test('Educatie: medii si ani invalidi respinsi', () => {
-  const e = Educatie.dinFormular({ bacAverage: '11', graduationYear: '2101' });
+  const e = Educatie.dinFormular({ bacAverage: '11', graduationYear: '1989' });
   assert.equal(e.valideaza().length, 2);
 });
 test('Educatie: goluri si zero nu devin date nenule din greseala', () => {
   const e = Educatie.dinFormular({ highSchool: '', bacAverage: '', graduationYear: '' });
   assert.deepEqual(e.valideaza(), []);
-  assert.deepEqual(e.catreBazaDeDate(PROF), {
-    profile_id: PROF, high_school: null, graduation_year: null, bac_average: null
+  assert.deepEqual(e.catreBazaDeDate(USER), {
+    user_id: USER, study_country: null, high_school: null, graduation_year: null,
+    track: null, bac_status: null, bac_average: null, studied_abroad: false
   });
 });

@@ -1,6 +1,8 @@
 -- ADMITERE-48 | PostgreSQL, model pentru cont, profil si educatie.
 -- Script pentru o baza de date NOUA; nu sterge date si nu modifica autentificarea.
 -- locked_until si expires_at folosesc epoch milliseconds (ca in PR #2).
+-- profiles si education: coloanele din ADMITERE-63 sect. 7; tara (citizenship, study_country) = cod ISO din 2 litere.
+-- Campurile din formular pot fi NULL (salvare partiala); obligativitatea se verifica in API.
 CREATE TABLE IF NOT EXISTS public.users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email VARCHAR(255) NOT NULL,
@@ -16,11 +18,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_email_ci_unique ON public.users (lower(e
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL UNIQUE REFERENCES public.users(id) ON DELETE CASCADE,
-  last_name VARCHAR(100),
-  first_name VARCHAR(100),
+  last_name VARCHAR(50),
+  first_name VARCHAR(50),
   birth_date DATE,
+  citizenship CHAR(2),
   phone VARCHAR(20),
-  county VARCHAR(50),
+  address_locality VARCHAR(100),
+  address_street VARCHAR(150),
+  current_step SMALLINT NOT NULL DEFAULT 1 CHECK (current_step BETWEEN 1 AND 3),
+  is_complete BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT profiles_last_name_nonblank CHECK (last_name IS NULL OR length(btrim(last_name)) > 0),
@@ -29,10 +35,14 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 );
 
 CREATE TABLE IF NOT EXISTS public.education (
-  profile_id UUID PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+  user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+  study_country CHAR(2),
   high_school VARCHAR(150),
-  graduation_year INTEGER CHECK (graduation_year BETWEEN 1950 AND 2100),
+  graduation_year INTEGER CHECK (graduation_year BETWEEN 1990 AND 2100),
+  track VARCHAR(100),
+  bac_status VARCHAR(30),
   bac_average NUMERIC(4,2) CHECK (bac_average BETWEEN 6.00 AND 10.00),
+  studied_abroad BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

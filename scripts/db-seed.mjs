@@ -10,7 +10,7 @@ const makeHash = (value) => {
   return 'scrypt$' + salt.toString('hex') + '$' + scryptSync(value, salt, 64).toString('hex');
 };
 const users = [
-  { email: 'ana@exemplu.demo', role: 'candidate', last: 'Popescu', first: 'Ana', school: 'Colegiul Exemplu', year: 2026, bac: 9.25 },
+  { email: 'ana@exemplu.demo', role: 'candidate', last: 'Popescu', first: 'Ana', school: 'Colegiul Exemplu', year: 2026, bac: 8.75 },
   { email: 'operator@aurora.demo', role: 'operator' },
   { email: 'admin@aurora.demo', role: 'admin' },
   { email: 'andrei.popescu@example.com', role: 'candidate', last: 'Popescu', first: 'Andrei', school: 'Liceul Meridian', year: 2026, bac: 9.25 },
@@ -25,16 +25,18 @@ try {
     );
     const result = await client.query('SELECT id FROM public.users WHERE lower(email) = lower($1)', [user.email]);
     if (!user.first) continue;
-    const profile = await client.query(
-      'INSERT INTO public.profiles (user_id,last_name,first_name) VALUES ($1,$2,$3) ' +
-      'ON CONFLICT (user_id) DO UPDATE SET last_name=EXCLUDED.last_name,first_name=EXCLUDED.first_name RETURNING id',
-      [result.rows[0].id, user.last, user.first]
+    const userId = result.rows[0].id;
+    await client.query(
+      "INSERT INTO public.profiles (user_id,last_name,first_name,citizenship,current_step) VALUES ($1,$2,$3,'RO',2) " +
+      'ON CONFLICT (user_id) DO UPDATE SET last_name=EXCLUDED.last_name,first_name=EXCLUDED.first_name',
+      [userId, user.last, user.first]
     );
     await client.query(
-      'INSERT INTO public.education (profile_id,high_school,graduation_year,bac_average) VALUES ($1,$2,$3,$4) ' +
-      'ON CONFLICT (profile_id) DO UPDATE SET high_school=EXCLUDED.high_school, ' +
+      'INSERT INTO public.education (user_id,study_country,high_school,graduation_year,track,bac_status,bac_average) ' +
+      "VALUES ($1,'RO',$2,$3,'Matematica-informatica','Promovat',$4) " +
+      'ON CONFLICT (user_id) DO UPDATE SET high_school=EXCLUDED.high_school, ' +
       'graduation_year=EXCLUDED.graduation_year,bac_average=EXCLUDED.bac_average',
-      [profile.rows[0].id, user.school, user.year, user.bac]
+      [userId, user.school, user.year, user.bac]
     );
   }
   await client.query('COMMIT');
