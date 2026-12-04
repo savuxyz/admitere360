@@ -36,6 +36,22 @@ Parola pentru toate: `demo1234`
 
 Ca sa pornesti de la zero, stergi baza `admitere360_v2`, o creezi din nou goala si pornesti iar serverul.
 
+## API (pentru interfata, ADMITERE-71)
+
+Toate cererile si raspunsurile sunt JSON. Sesiunea e in cookie, deci din browser nu trebuie trimis nimic in plus. Erorile pe campuri vin ca `{ "eroare": "...", "erori": { "camp": "mesaj" } }`, cu mesajele din ADMITERE-63.
+
+| Ruta | Ce face |
+|---|---|
+| `POST /api/register` | `{ email, parola, confirmare, termeni: true }` → 201 |
+| `POST /api/login` | `{ email, parola }` → `{ rol }` (`candidate`, `operator`, `admin`) |
+| `POST /api/logout` | inchide sesiunea |
+| `GET /api/me` | `{ email, rol }` sau 401 |
+| `GET /api/profile` | doar candidat: `{ pas, complet, email, datePersonale, studii }`; `pas` = primul pas necompletat (1-3) |
+| `PUT /api/profile/date-personale` | pasul 1: `{ lastName, firstName, birthDate (aaaa-ll-zz), citizenship (ex. RO), phone (+40...), addressLocality, addressStreet, continua }` |
+| `PUT /api/profile/studii` | pasul 2, dupa pasul 1: `{ studyCountry, highSchool, graduationYear, track, bacStatus, bacAverage (ex. 8,75), studiedAbroad, continua }` |
+
+`continua: false` = butonul „Salveaza si continua mai tarziu” (campurile lipsa sunt permise, raspunsul are `mesaj`). `continua: true` = „Continua la ...” (cere tot ce e obligatoriu si trece la pasul urmator). Valorile pentru `track`: Matematică-informatică, Științe ale naturii, Filologie, Științe sociale, Tehnologic, Vocațional, Altul; pentru `bacStatus`: Promovat, Nepromovat, În curs.
+
 ## Cum lucram
 
 1. Iei un task din Jira si il muti in In curs.

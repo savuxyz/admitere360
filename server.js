@@ -2,13 +2,13 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { createPool } from './src/db/postgres.js';
+import { createPool, getProfileByUserId } from './src/db/postgres.js';
+import { ProfilCandidat } from './src/models/ProfilCandidat.js';
+import { Educatie } from './src/models/Educatie.js';
 
 const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
 const SCHEMA = readFileSync(new URL('./sql/001_initial_schema.sql', import.meta.url), 'utf8');
 
-// baza de date PostgreSQL (ADMITERE-48): la pornire se creeaza tabelele si conturile demo daca lipsesc,
-// ca proiectul sa porneasca cu o singura comanda (ADMITERE-20 M12)
 export async function openDb(connectionString) {
   const db = createPool(connectionString);
   await db.query(SCHEMA);
@@ -16,7 +16,6 @@ export async function openDb(connectionString) {
   return db;
 }
 
-// conturile demo din ADMITERE-63 (Candidat, Operator Aurora, Administrator Aurora)
 export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'demo1234';
 const DEMO = [['ana@exemplu.demo', 'candidate'], ['operator@aurora.demo', 'operator'], ['admin@aurora.demo', 'admin']];
 async function seedDemo(db) {
@@ -28,7 +27,6 @@ async function seedDemo(db) {
   }
 }
 
-// parole (scrypt cu salt, nu se salveaza niciodata in clar)
 function hashPassword(password) {
   const salt = randomBytes(16);
   return `scrypt$${salt.toString('hex')}$${scryptSync(password, salt, 64).toString('hex')}`;
@@ -38,7 +36,6 @@ export function verifyPassword(password, stored) {
   return timingSafeEqual(scryptSync(password, Buffer.from(salt, 'hex'), 64), Buffer.from(hash, 'hex'));
 }
 
-// validare, mesajele sunt cele din ADMITERE-63
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -70,15 +67,62 @@ function checkLogin(b) {
   return [email, e];
 }
 
-// http
+const NUME = /^\p{L}[\p{L} -]*\p{L}$/u;
+const TARI = new Intl.DisplayNames(['ro'], { type: 'region' });
+// coduri de tara din 2 litere pe care Node le recunoaste (fara regiuni ca UE sau "necunoscut")
+const isTara = (c) => /^[A-Z]{2}$/.test(c) && !['EU', 'EZ', 'UN', 'ZZ', 'QO'].includes(c) && TARI.of(c) !== c;
+export const PROFILURI = ['Matematică-informatică', 'Științe ale naturii', 'Filologie', 'Științe sociale', 'Tehnologic', 'Vocațional', 'Altul'];
+export const SITUATII_BAC = ['Promovat', 'Nepromovat', 'În curs'];
+
+function varsta(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const azi = new Date();
+  return azi.getFullYear() - y - (azi.getMonth() + 1 < m || (azi.getMonth() + 1 === m && azi.getDate() < d) ? 1 : 0);
+}
+
+function checkDatePersonale(p, complet) {
+  const e = {};
+  const lipsa = (camp, mesaj) => { if (p[camp] == null && complet) e[camp] = mesaj; return p[camp] == null; };
+  if (!lipsa('lastName', 'Introdu numele.') && (p.lastName.length < 2 || p.lastName.length > 50 || !NUME.test(p.lastName)))
+    e.lastName = 'Numele conține caractere nepermise.';
+  if (!lipsa('firstName', 'Introdu prenumele.') && (p.firstName.length < 2 || p.firstName.length > 50 || !NUME.test(p.firstName)))
+    e.firstName = 'Prenumele conține caractere nepermise.';
+  if (!lipsa('birthDate', 'Selectează data nașterii.')) {
+    if (new ProfilCandidat({ birthDate: p.birthDate }).valideaza().length) e.birthDate = 'Data nașterii nu este validă.';
+    else if (varsta(p.birthDate) < 16 || varsta(p.birthDate) > 100) e.birthDate = 'Vârsta trebuie să fie între 16 și 100 de ani.';
+  }
+  if (!lipsa('citizenship', 'Selectează cetățenia.') && !isTara(p.citizenship)) e.citizenship = 'Selectează o valoare din listă.';
+  if (!lipsa('phone', 'Introdu numărul de telefon.') && !/^\+\d{9,15}$/.test(p.phone)) e.phone = 'Numărul de telefon nu este valid.';
+  if (complet && (p.addressLocality || p.addressStreet)) {
+    if (!p.addressLocality) e.addressLocality = 'Completează localitatea.';
+    if (!p.addressStreet) e.addressStreet = 'Completează strada și numărul.';
+  }
+  return e;
+}
+
+function checkStudii(s, complet) {
+  const e = {};
+  const lipsa = (camp, mesaj) => { if (s[camp] == null && complet) e[camp] = mesaj; return s[camp] == null; };
+  if (!lipsa('studyCountry', 'Selectează țara studiilor.') && !isTara(s.studyCountry)) e.studyCountry = 'Selectează o valoare din listă.';
+  if (!lipsa('highSchool', 'Selectează liceul sau colegiul.') && (s.highSchool.length < 2 || s.highSchool.length > 150))
+    e.highSchool = 'Denumirea nu este validă.';
+  if (!lipsa('graduationYear', 'Selectează anul absolvirii.') &&
+      (!Number.isInteger(s.graduationYear) || s.graduationYear < 1990 || s.graduationYear > new Date().getFullYear() + 1))
+    e.graduationYear = 'Anul absolvirii nu este valid.';
+  if (!lipsa('track', 'Selectează profilul.') && !PROFILURI.includes(s.track)) e.track = 'Selectează o valoare din listă.';
+  if (!lipsa('bacStatus', 'Selectează situația.') && !SITUATII_BAC.includes(s.bacStatus)) e.bacStatus = 'Selectează o valoare din listă.';
+  if (s.bacAverage == null) { if (complet && s.bacStatus === 'Promovat') e.bacAverage = 'Introdu media generală.'; }
+  else if (new Educatie({ bacAverage: s.bacAverage }).valideaza().length) e.bacAverage = 'Media trebuie să fie între 6,00 și 10,00.';
+  return e;
+}
+
 const SESSION_DAYS = 7;
 const MAX_TRIES = 5;
 const LOCK_MINUTES = 15;
 const MAX_BODY = 10_000;
-// pe VPS site-ul merge pe https, acolo cookie-ul primeste si Secure (NODE_ENV=production)
 const SECURE = process.env.NODE_ENV === 'production' ? '; Secure' : '';
 const cookie = (token, maxAge) => `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${SECURE}`;
-// no-store ca dupa logout butonul Back sa nu mai arate pagina din cache (ADMITERE-81 TC-06)
+// no-store: dupa logout, Back nu mai arata pagina din cache
 const NO_CACHE = { 'Cache-Control': 'no-store' };
 
 function send(res, status, body, headers = {}) {
@@ -111,14 +155,12 @@ export function createApp(db) {
   const q = {
     userByEmail: (email) => one('SELECT id, password_hash, role, failed_logins, locked_until FROM users WHERE lower(email) = $1', [email]),
     setFails: (n, until, id) => db.query('UPDATE users SET failed_logins = $1, locked_until = $2 WHERE id = $3', [n, until, id]),
-    // rolul nu vine din cerere, orice cont nou e candidat
     insertUser: (email, hash) => db.query("INSERT INTO users (email, password_hash, email_verified, role) VALUES ($1, $2, TRUE, 'candidate')", [email, hash]),
     insertSession: (token, userId, expires) => db.query('INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)', [token, userId, expires]),
     deleteSession: (token) => db.query('DELETE FROM sessions WHERE token = $1', [token]),
     sessionUser: (token, now) => one('SELECT u.id, u.email, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > $2', [token, now]),
   };
 
-  // sesiunea e un token random in cookie HttpOnly, salvat in baza de date
   const tokenOf = (req) => /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
   const currentUser = async (req) => {
     const t = tokenOf(req);
@@ -130,8 +172,83 @@ export function createApp(db) {
     return { 'Set-Cookie': cookie(token, SESSION_DAYS * 86400) };
   };
 
+  // id-ul vine din sesiune, nu din cerere
+  const candidat = async (req, res) => {
+    const u = await currentUser(req);
+    if (!u) return send(res, 401, { eroare: 'Trebuie să te autentifici.' });
+    if (u.role !== 'candidate') return send(res, 403, { eroare: 'Acces interzis.' });
+    return u;
+  };
+  // coloanele vin din modele (lista fixa), nu din cerere
+  const upsert = (table, row, extraSet = '') => {
+    const cols = Object.keys(row);
+    // pasul nu da inapoi, se schimba doar prin extraSet
+    const set = cols.filter((c) => c !== 'user_id' && c !== 'current_step').map((c) => `${c} = EXCLUDED.${c}`).join(', ');
+    return db.query(
+      `INSERT INTO ${table} (${cols}) VALUES (${cols.map((_, i) => `$${i + 1}`)}) ON CONFLICT (user_id) DO UPDATE SET ${set}${extraSet}`,
+      Object.values(row),
+    );
+  };
+  const text = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v);
+  const salvat = (res, pas, complet) =>
+    send(res, 200, complet ? { pas } : { pas, mesaj: 'Datele au fost salvate. Poți continua mai târziu.' });
+  const gresit = (res, erori) => send(res, 400, { eroare: 'Corectează câmpurile marcate.', erori });
+  // de facut: profilul se blocheaza la editare dupa depunerea dosarului (ADMITERE-91)
+
   const routes = {
-    // confirmarea pe e-mail e simulata in demo (ADMITERE-20), contul e confirmat direct
+    'GET /api/profile': async (req, res) => {
+      const u = await candidat(req, res);
+      if (!u) return;
+      const row = await getProfileByUserId(db, u.id);
+      const p = row ? ProfilCandidat.dinBazaDeDate(row) : {};
+      const s = row ? Educatie.dinBazaDeDate(row) : {};
+      send(res, 200, {
+        pas: p.currentStep ?? 1,
+        complet: p.isComplete ?? false,
+        email: u.email,
+        datePersonale: Object.fromEntries(['lastName', 'firstName', 'birthDate', 'citizenship', 'phone', 'addressLocality', 'addressStreet'].map((k) => [k, p[k] ?? null])),
+        studii: Object.fromEntries(['studyCountry', 'highSchool', 'graduationYear', 'track', 'bacStatus', 'bacAverage', 'studiedAbroad'].map((k) => [k, s[k] ?? (k === 'studiedAbroad' ? false : null)])),
+      });
+    },
+    'PUT /api/profile/date-personale': async (req, res, b) => {
+      const u = await candidat(req, res);
+      if (!u) return;
+      const p = ProfilCandidat.dinFormular({
+        ...b,
+        lastName: text(b.lastName), firstName: text(b.firstName),
+        citizenship: typeof b.citizenship === 'string' ? b.citizenship.toUpperCase() : b.citizenship,
+        phone: typeof b.phone === 'string' ? b.phone.replace(/\s/g, '') : b.phone,
+      });
+      const complet = b.continua === true;
+      const e = checkDatePersonale(p, complet);
+      if (Object.keys(e).length) return gresit(res, e);
+      if (p.valideaza().length) return send(res, 400, { eroare: 'Cerere invalidă.' });
+      await upsert('profiles', { ...p.catreBazaDeDate(u.id), current_step: complet ? 2 : 1 },
+        ', current_step = GREATEST(profiles.current_step, EXCLUDED.current_step)');
+      const { current_step: pas } = (await db.query('SELECT current_step FROM profiles WHERE user_id = $1', [u.id])).rows[0];
+      salvat(res, pas, complet);
+    },
+    'PUT /api/profile/studii': async (req, res, b) => {
+      const u = await candidat(req, res);
+      if (!u) return;
+      const prof = (await db.query('SELECT current_step FROM profiles WHERE user_id = $1', [u.id])).rows[0];
+      if (!prof || prof.current_step < 2) return send(res, 409, { eroare: 'Completează mai întâi datele personale.' });
+      const s = Educatie.dinFormular({
+        ...b,
+        highSchool: text(b.highSchool), track: text(b.track), bacStatus: text(b.bacStatus),
+        studyCountry: typeof b.studyCountry === 'string' ? b.studyCountry.toUpperCase() : b.studyCountry,
+        bacAverage: typeof b.bacAverage === 'string' ? b.bacAverage.replace(',', '.') : b.bacAverage,
+      });
+      const complet = b.continua === true;
+      const e = checkStudii(s, complet);
+      if (Object.keys(e).length) return gresit(res, e);
+      if (s.valideaza().length) return send(res, 400, { eroare: 'Cerere invalidă.' });
+      await upsert('education', s.catreBazaDeDate(u.id));
+      let pas = prof.current_step;
+      if (complet) pas = (await db.query('UPDATE profiles SET current_step = GREATEST(current_step, 3) WHERE user_id = $1 RETURNING current_step', [u.id])).rows[0].current_step;
+      salvat(res, pas, complet);
+    },
+    // confirmarea pe e-mail e simulata in demo
     'POST /api/register': async (req, res, b) => {
       const [email, e] = checkRegister(b);
       if (!e.email && await q.userByEmail(email)) e.email = 'Există deja un cont cu această adresă.';
@@ -139,7 +256,6 @@ export function createApp(db) {
       try {
         await q.insertUser(email, hashPassword(b.parola));
       } catch (err) {
-        // doua cereri simultane cu acelasi e-mail: indexul unic o opreste pe a doua
         if (err.code === '23505') return send(res, 400, { erori: { email: 'Există deja un cont cu această adresă.' } });
         throw err;
       }
@@ -154,7 +270,6 @@ export function createApp(db) {
       // BIGINT vine din pg ca text
       if (u && Number(u.locked_until) > now) return send(res, 429, locked);
       if (!verifyPassword(b.parola, u?.password_hash ?? DUMMY_HASH) || !u) {
-        // dupa 5 greseli la rand contul se blocheaza 15 minute (ADMITERE-63)
         if (u) {
           const n = u.failed_logins + 1;
           if (n >= MAX_TRIES) { await q.setFails(0, now + LOCK_MINUTES * 60_000, u.id); return send(res, 429, locked); }
@@ -170,7 +285,6 @@ export function createApp(db) {
       if (t) await q.deleteSession(t);
       send(res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) });
     },
-    // cine e logat, de aici interfata stie ce sa arate
     'GET /api/me': async (req, res) => {
       const u = await currentUser(req);
       if (!u) return send(res, 401, { eroare: 'Trebuie să te autentifici.' });
@@ -185,13 +299,11 @@ export function createApp(db) {
       return res.end(INDEX);
     }
     const handler = routes[`${req.method} ${path}`];
-    // raspuns scurt, fara detalii despre ce exista pe server (ADMITERE-53)
     if (!handler) return send(res, 404, { eroare: 'Pagina nu există.' });
     try {
       let body = {};
       if (req.method !== 'GET') {
-        // doar json si doar de pe site-ul nostru, ca alt site sa nu trimita cereri in numele userului (ADMITERE-53 regula 11)
-        // fara Origin (curl, teste) e lasat sa treaca: browserele il trimit mereu la POST
+        // fara Origin (curl, teste) trece; browserele il trimit mereu la POST
         // pe VPS nginx trebuie sa pastreze Host (proxy_set_header Host $host)
         const origin = req.headers.origin;
         if (origin && origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}`) return send(res, 403, { eroare: 'Cerere invalidă.' });
@@ -202,7 +314,7 @@ export function createApp(db) {
       await handler(req, res, body);
     } catch (err) {
       if (err.status) return send(res, err.status, { eroare: 'Cerere invalidă.' });
-      // doar codul erorii in log, fara date din cerere (ADMITERE-20 M01, ADMITERE-53 regula 8)
+      // doar codul erorii, fara date din cerere
       console.error('eroare server', err.code ?? err.name);
       send(res, 500, { eroare: 'A apărut o eroare. Încearcă din nou.' });
     }
@@ -211,7 +323,6 @@ export function createApp(db) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 3000);
-  // pe VPS ramane 127.0.0.1, in spatele nginx; HOST se schimba doar daca e nevoie
   const host = process.env.HOST ?? '127.0.0.1';
   const db = await openDb();
   http.createServer(createApp(db)).listen(port, host, () => console.log(`RoAdmitere pornit: http://localhost:${port}`));
