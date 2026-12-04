@@ -1,5 +1,4 @@
-// teste pt ADMITERE-49, dupa cazurile din ADMITERE-63 (sectiunea 8), ADMITERE-81 si ADMITERE-53
-// rulare: npm test (pe baza din TEST_DATABASE_URL, care se goleste la fiecare rulare)
+// rulare: npm test (baza din TEST_DATABASE_URL se goleste la fiecare rulare)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -13,7 +12,7 @@ if (!URL_TEST || !/test/i.test(new URL(URL_TEST).pathname)) {
 const fresh = await openDb(URL_TEST);
 await fresh.query('TRUNCATE users CASCADE');
 await fresh.end();
-const db = await openDb(URL_TEST); // pune la loc conturile demo
+const db = await openDb(URL_TEST);
 const row = async (sql, params) => (await db.query(sql, params)).rows[0];
 
 const server = http.createServer(createApp(db)).listen(0);
@@ -65,7 +64,6 @@ test('ADMITERE-68: rolul nu se poate alege din cerere', async () => {
   assert.equal((await row('SELECT role FROM users WHERE email = $1', ['hacker@exemplu.demo'])).role, 'candidate');
 });
 
-// pastreaza cookie-ul de sesiune intre cereri, ca un browser
 async function as(sid, method, path, data) {
   const headers = sid ? { Cookie: sid } : {};
   if (data) headers['Content-Type'] = 'application/json';
@@ -118,9 +116,7 @@ test('ADMITERE-70: dupa 5 parole gresite contul se blocheaza 15 minute', async (
   const r = await call('POST', '/api/login', gresit);
   assert.equal(r.status, 429);
   assert.equal(r.body.eroare, 'Prea multe încercări. Încearcă din nou peste 15 minute.');
-  // nici parola buna nu merge cat e blocat
   assert.equal((await call('POST', '/api/login', { ...gresit, parola: 'parola123' })).status, 429);
-  // dupa 15 minute merge iar
   await db.query('UPDATE users SET locked_until = 0 WHERE email = $1', ['blocat@exemplu.demo']);
   assert.equal((await call('POST', '/api/login', { ...gresit, parola: 'parola123' })).status, 200);
 });
@@ -139,6 +135,127 @@ test('ADMITERE-70: cereri ciudate primesc raspuns scurt, fara detalii', async ()
   r = await fetch(base + '/admin');
   assert.equal(r.status, 404);
   assert.deepEqual(await r.json(), { eroare: 'Pagina nu există.' });
+});
+
+async function candidatNou(email) {
+  await call('POST', '/api/register', cont(email));
+  return (await as(null, 'POST', '/api/login', { email, parola: 'parola123' })).sid;
+}
+const personal = {
+  lastName: 'Popescu', firstName: 'Ana-Maria', birthDate: '2007-03-14', citizenship: 'ro', phone: '+40 712 345 678',
+};
+const studii = {
+  studyCountry: 'RO', highSchool: 'Colegiul Exemplu', graduationYear: '2026', track: 'Matematică-informatică',
+  bacStatus: 'Promovat', bacAverage: '8,75', studiedAbroad: false,
+};
+
+test('ADMITERE-50: fara login nu ai profil, operatorul si adminul nu au acces', async () => {
+  assert.equal((await call('GET', '/api/profile')).status, 401);
+  assert.equal((await call('PUT', '/api/profile/date-personale', personal)).status, 401);
+  for (const email of ['operator@aurora.demo', 'admin@aurora.demo']) {
+    const { sid } = await as(null, 'POST', '/api/login', { email, parola: 'demo1234' });
+    const r = await as(sid, 'GET', '/api/profile');
+    assert.equal(r.status, 403);
+    assert.deepEqual(r.body, { eroare: 'Acces interzis.' });
+  }
+});
+
+test('ADMITERE-50: profil gol la inceput, pasul 1', async () => {
+  const sid = await candidatNou('gol@exemplu.demo');
+  const r = await as(sid, 'GET', '/api/profile');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.pas, 1);
+  assert.equal(r.body.complet, false);
+  assert.equal(r.body.email, 'gol@exemplu.demo');
+  assert.equal(r.body.datePersonale.lastName, null);
+  assert.equal(r.body.studii.studiedAbroad, false);
+});
+
+test('ADMITERE-50: salvare partiala ramane la pasul 1, cu mesajul din 63', async () => {
+  const sid = await candidatNou('partial@exemplu.demo');
+  const r = await as(sid, 'PUT', '/api/profile/date-personale', { lastName: 'Ionescu' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { pas: 1, mesaj: 'Datele au fost salvate. Poți continua mai târziu.' });
+  const p = await as(sid, 'GET', '/api/profile');
+  assert.equal(p.body.datePersonale.lastName, 'Ionescu');
+  assert.equal(p.body.datePersonale.firstName, null);
+});
+
+test('ADMITERE-50: continua cere campurile obligatorii (TC-03)', async () => {
+  const sid = await candidatNou('lipsa@exemplu.demo');
+  const r = await as(sid, 'PUT', '/api/profile/date-personale', { continua: true });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.eroare, 'Corectează câmpurile marcate.');
+  assert.deepEqual(r.body.erori, {
+    lastName: 'Introdu numele.', firstName: 'Introdu prenumele.', birthDate: 'Selectează data nașterii.',
+    citizenship: 'Selectează cetățenia.', phone: 'Introdu numărul de telefon.',
+  });
+  assert.equal((await as(sid, 'GET', '/api/profile')).body.pas, 1);
+});
+
+test('ADMITERE-50: valorile gresite sunt refuzate si la salvarea partiala', async () => {
+  const sid = await candidatNou('gresit@exemplu.demo');
+  const azi = new Date();
+  const preTanar = `${azi.getFullYear() - 10}-01-01`;
+  let r = await as(sid, 'PUT', '/api/profile/date-personale', {
+    lastName: 'P0pescu', firstName: 'A', birthDate: preTanar, citizenship: 'XX', phone: '0712',
+  });
+  assert.deepEqual(r.body.erori, {
+    lastName: 'Numele conține caractere nepermise.', firstName: 'Prenumele conține caractere nepermise.',
+    birthDate: 'Vârsta trebuie să fie între 16 și 100 de ani.', citizenship: 'Selectează o valoare din listă.',
+    phone: 'Numărul de telefon nu este valid.',
+  });
+  r = await as(sid, 'PUT', '/api/profile/date-personale', { birthDate: '2007-02-31' });
+  assert.equal(r.body.erori.birthDate, 'Data nașterii nu este validă.');
+  r = await as(sid, 'PUT', '/api/profile/date-personale', { ...personal, addressLocality: 'Iasi', continua: true });
+  assert.deepEqual(r.body.erori, { addressStreet: 'Completează strada și numărul.' });
+});
+
+test('ADMITERE-50: pasul 2 doar dupa pasul 1, media obligatorie daca a promovat', async () => {
+  const sid = await candidatNou('studii@exemplu.demo');
+  assert.equal((await as(sid, 'PUT', '/api/profile/studii', studii)).status, 409);
+  assert.equal((await as(sid, 'PUT', '/api/profile/date-personale', { ...personal, continua: true })).body.pas, 2);
+  let r = await as(sid, 'PUT', '/api/profile/studii', { ...studii, bacAverage: '', continua: true });
+  assert.deepEqual(r.body.erori, { bacAverage: 'Introdu media generală.' });
+  r = await as(sid, 'PUT', '/api/profile/studii', { ...studii, bacAverage: '10,5', track: 'Real', graduationYear: '1980' });
+  assert.deepEqual(r.body.erori, {
+    bacAverage: 'Media trebuie să fie între 6,00 și 10,00.', track: 'Selectează o valoare din listă.',
+    graduationYear: 'Anul absolvirii nu este valid.',
+  });
+  r = await as(sid, 'PUT', '/api/profile/studii', { ...studii, bacStatus: 'În curs', bacAverage: '', continua: true });
+  assert.equal(r.body.pas, 3);
+});
+
+test('ADMITERE-50: datele raman dupa logout si login (TC-05)', async () => {
+  let sid = await candidatNou('tc05@exemplu.demo');
+  await as(sid, 'PUT', '/api/profile/date-personale', { ...personal, continua: true });
+  assert.equal((await as(sid, 'PUT', '/api/profile/studii', { ...studii, continua: true })).body.pas, 3);
+  await as(sid, 'POST', '/api/logout', {});
+  sid = (await as(null, 'POST', '/api/login', { email: 'tc05@exemplu.demo', parola: 'parola123' })).sid;
+  const r = await as(sid, 'GET', '/api/profile');
+  assert.equal(r.body.pas, 3);
+  assert.deepEqual(r.body.datePersonale, {
+    lastName: 'Popescu', firstName: 'Ana-Maria', birthDate: '2007-03-14', citizenship: 'RO', phone: '+40712345678',
+    addressLocality: null, addressStreet: null,
+  });
+  assert.deepEqual(r.body.studii, {
+    studyCountry: 'RO', highSchool: 'Colegiul Exemplu', graduationYear: 2026, track: 'Matematică-informatică',
+    bacStatus: 'Promovat', bacAverage: 8.75, studiedAbroad: false,
+  });
+  await as(sid, 'PUT', '/api/profile/date-personale', { ...personal, phone: '' });
+  assert.equal((await as(sid, 'GET', '/api/profile')).body.pas, 3);
+});
+
+test('ADMITERE-50 / ADMITERE-100: doi candidati isi vad doar profilul lor (TC-07)', async () => {
+  const a = await candidatNou('cand.a@exemplu.demo');
+  const b = await candidatNou('cand.b@exemplu.demo');
+  await as(a, 'PUT', '/api/profile/date-personale', { ...personal, lastName: 'Albu' });
+  await as(b, 'PUT', '/api/profile/date-personale', { ...personal, lastName: 'Barbu' });
+  const idB = (await row('SELECT id FROM users WHERE email = $1', ['cand.b@exemplu.demo'])).id;
+  await as(a, 'PUT', '/api/profile/date-personale', { lastName: 'Atac', user_id: idB, userId: idB, role: 'admin' });
+  assert.equal((await as(a, 'GET', '/api/profile')).body.datePersonale.lastName, 'Atac');
+  assert.equal((await as(b, 'GET', '/api/profile')).body.datePersonale.lastName, 'Barbu');
+  assert.equal((await row('SELECT role FROM users WHERE email = $1', ['cand.a@exemplu.demo'])).role, 'candidate');
 });
 
 test('ADMITERE-70: alt site nu poate trimite cereri in numele userului', async () => {
