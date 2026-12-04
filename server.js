@@ -190,7 +190,11 @@ export function createApp(db) {
     try {
       let body = {};
       if (req.method !== 'GET') {
-        // doar json, ca sa nu poata trimite alt site formulare in numele userului
+        // doar json si doar de pe site-ul nostru, ca alt site sa nu trimita cereri in numele userului (ADMITERE-53 regula 11)
+        // fara Origin (curl, teste) e lasat sa treaca: browserele il trimit mereu la POST
+        // pe VPS nginx trebuie sa pastreze Host (proxy_set_header Host $host)
+        const origin = req.headers.origin;
+        if (origin && origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}`) return send(res, 403, { eroare: 'Cerere invalidă.' });
         if (!req.headers['content-type']?.startsWith('application/json')) return send(res, 415, { eroare: 'Cerere invalidă.' });
         body = await readJson(req);
         if (!body || typeof body !== 'object' || Array.isArray(body)) return send(res, 400, { eroare: 'Cerere invalidă.' });

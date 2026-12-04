@@ -140,3 +140,10 @@ test('ADMITERE-70: cereri ciudate primesc raspuns scurt, fara detalii', async ()
   assert.equal(r.status, 404);
   assert.deepEqual(await r.json(), { eroare: 'Pagina nu există.' });
 });
+
+test('ADMITERE-70: alt site nu poate trimite cereri in numele userului', async () => {
+  const post = (origin) => fetch(base + '/api/logout', { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', Origin: origin } });
+  assert.equal((await post('https://site-rau.demo')).status, 403);
+  assert.equal((await post('null')).status, 403);
+  assert.equal((await post(base)).status, 200);
+});
