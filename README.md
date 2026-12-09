@@ -43,7 +43,7 @@ Toate cererile si raspunsurile sunt JSON. Sesiunea e in cookie, deci din browser
 | Ruta | Ce face |
 |---|---|
 | `POST /api/register` | `{ email, parola, confirmare, termeni: true }` → 201 |
-| `POST /api/login` | `{ email, parola }` → `{ rol }` (`candidate`, `operator`, `admin`) |
+| `POST /api/login` | `{ email, parola, remember? }` → `{ rol }` (`candidate`, `operator`, `admin`); `remember: false` folosește un cookie de sesiune, iar valoarea omisă sau `true` păstrează cookie-ul 7 zile |
 | `POST /api/logout` | inchide sesiunea |
 | `GET /api/me` | `{ email, rol }` sau 401 |
 | `GET /api/profile` | doar candidat: `{ pas, complet, email, datePersonale, studii }`; `pas` = primul pas necompletat (1-3) |
