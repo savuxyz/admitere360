@@ -121,7 +121,8 @@ const MAX_TRIES = 5;
 const LOCK_MINUTES = 15;
 const MAX_BODY = 10_000;
 const SECURE = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-const cookie = (token, maxAge) => `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${SECURE}`;
+const cookie = (token, maxAge) =>
+  `sid=${token}; HttpOnly; SameSite=Lax; Path=/${maxAge == null ? '' : `; Max-Age=${maxAge}`}${SECURE}`;
 // no-store: dupa logout, Back nu mai arata pagina din cache
 const NO_CACHE = { 'Cache-Control': 'no-store' };
 
@@ -166,10 +167,10 @@ export function createApp(db) {
     const t = tokenOf(req);
     return t ? q.sessionUser(t, Date.now()) : undefined;
   };
-  const startSession = async (userId) => {
+  const startSession = async (userId, remember) => {
     const token = randomBytes(32).toString('hex');
     await q.insertSession(token, userId, Date.now() + SESSION_DAYS * 864e5);
-    return { 'Set-Cookie': cookie(token, SESSION_DAYS * 86400) };
+    return { 'Set-Cookie': cookie(token, remember ? SESSION_DAYS * 86400 : undefined) };
   };
 
   // id-ul vine din sesiune, nu din cerere
@@ -278,7 +279,7 @@ export function createApp(db) {
         return send(res, 401, { eroare: 'E-mailul sau parola sunt incorecte.' });
       }
       await q.setFails(0, 0, u.id);
-      send(res, 200, { rol: u.role }, await startSession(u.id));
+      send(res, 200, { rol: u.role }, await startSession(u.id, b.remember !== false));
     },
     'POST /api/logout': async (req, res) => {
       const t = tokenOf(req);

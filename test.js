@@ -88,6 +88,20 @@ test('ADMITERE-69: conturile demo intra si ajung la rolul lor', async () => {
   }
 });
 
+test('ADMITERE-69: optiunea Tine-ma minte controleaza cookie-ul persistent', async () => {
+  const login = (remember) => fetch(base + '/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'ana@exemplu.demo', parola: 'demo1234', ...(remember === undefined ? {} : { remember }) }),
+  });
+  const remembered = await login(undefined);
+  assert.match(remembered.headers.get('set-cookie') ?? '', /Max-Age=604800/);
+  const explicitlyRemembered = await login(true);
+  assert.match(explicitlyRemembered.headers.get('set-cookie') ?? '', /Max-Age=604800/);
+  const sessionOnly = await login(false);
+  assert.doesNotMatch(sessionOnly.headers.get('set-cookie') ?? '', /Max-Age=/);
+});
+
 test('ADMITERE-69: cont nou -> login -> logout inchide accesul', async () => {
   await call('POST', '/api/register', cont('ion@exemplu.demo'));
   const { sid } = await as(null, 'POST', '/api/login', { email: 'ION@exemplu.demo', parola: 'parola123' });
