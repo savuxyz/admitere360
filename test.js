@@ -2,6 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { openDb, createApp } from './server.js';
 
 const URL_TEST = process.env.TEST_DATABASE_URL;
@@ -15,9 +18,11 @@ await fresh.end();
 const db = await openDb(URL_TEST);
 const row = async (sql, params) => (await db.query(sql, params)).rows[0];
 
-const server = http.createServer(createApp(db)).listen(0);
+// documentele de test merg intr-un folder temporar, nu in storage/
+const documentsDir = mkdtempSync(join(tmpdir(), 'admitere360-docs-'));
+const server = http.createServer(createApp(db, { documentsDir })).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
-test.after(async () => { server.close(); await db.end(); });
+test.after(async () => { server.close(); await db.end(); rmSync(documentsDir, { recursive: true, force: true }); });
 
 async function call(method, path, data) {
   const r = await fetch(base + path, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data && JSON.stringify(data) });
@@ -277,4 +282,184 @@ test('ADMITERE-70: alt site nu poate trimite cereri in numele userului', async (
   assert.equal((await post('https://site-rau.demo')).status, 403);
   assert.equal((await post('null')).status, 403);
   assert.equal((await post(base)).status, 200);
+});
+
+
+// ---------- ADMITERE-87: documente (cazurile de test din ADMITERE-65 sect. 14) ----------
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc000000301010018dd8db00000000049454e44ae426082', 'hex');
+const pdfCu = (text) => Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from(text), Buffer.from('\n%%EOF\n')]);
+
+async function upload(sid, tip, buf, nume = 'act.pdf', id) {
+  const r = await fetch(base + (id ? `/api/documents/${id}` : `/api/documents?tip=${tip}`), {
+    method: id ? 'PUT' : 'POST',
+    headers: { Cookie: sid, 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(nume) },
+    body: buf,
+  });
+  return { status: r.status, body: await r.json().catch(() => null) };
+}
+
+// candidat nou, cu pasii 1 si 2 completati
+async function candidatCuStudii(email) {
+  await call('POST', '/api/register', cont(email));
+  const { sid } = await as(null, 'POST', '/api/login', { email, parola: 'parola123' });
+  await as(sid, 'PUT', '/api/profile/date-personale', { lastName: 'Pop', firstName: 'Ana', birthDate: '2006-05-10', citizenship: 'RO', phone: '+40712345678', continua: true });
+  await as(sid, 'PUT', '/api/profile/studii', { studyCountry: 'RO', highSchool: 'Colegiul Exemplu', graduationYear: 2025, track: 'Filologie', bacStatus: 'Promovat', bacAverage: '8,50', studiedAbroad: false, continua: true });
+  return sid;
+}
+
+test('ADMITERE-87: documentele se incarca doar dupa datele personale si studii', async () => {
+  await call('POST', '/api/register', cont('fara.studii@exemplu.demo'));
+  const { sid } = await as(null, 'POST', '/api/login', { email: 'fara.studii@exemplu.demo', parola: 'parola123' });
+  const r = await upload(sid, 'identity_card', PDF);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.eroare, 'Completează mai întâi datele personale și studiile.');
+});
+
+test('ADMITERE-87: lista arata documentele obligatorii care lipsesc', async () => {
+  const sid = await candidatCuStudii('doc.lista@exemplu.demo');
+  const r = await as(sid, 'GET', '/api/documents');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.complet, false);
+  assert.deepEqual(r.body.lipsa.map((l) => l.mesaj), ['Încarcă actul de identitate.', 'Încarcă diploma de bacalaureat.', 'Încarcă foaia matricolă.']);
+  assert.equal(r.body.tipuri.length, 17);
+  assert.equal(r.body.tipuri.find((t) => t.cod === 'graduation_certificate').cerut, true);
+  assert.equal(r.body.tipuri.find((t) => t.cod === 'cv').cerut, false);
+});
+
+test('ADMITERE-87 T-01: PDF corect se incarca si apare in lista', async () => {
+  const sid = await candidatCuStudii('doc.ok@exemplu.demo');
+  const r = await upload(sid, 'transcript', PDF, 'foaie matricolă.pdf');
+  assert.equal(r.status, 201);
+  const d = r.body.documente[0];
+  assert.equal(d.tip, 'transcript');
+  assert.equal(d.nume, 'foaie matricolă.pdf');
+  assert.equal(d.status, 'Încărcat');
+  assert.equal(d.marime, PDF.length);
+  assert.equal(d.format, 'application/pdf');
+  assert.ok(!r.body.lipsa.some((l) => l.tip === 'transcript'));
+});
+
+test('ADMITERE-87 T-02: un fisier redenumit .pdf e respins dupa continut', async () => {
+  const sid = await candidatCuStudii('doc.fals@exemplu.demo');
+  const r = await upload(sid, 'transcript', Buffer.from('MZ executabil'), 'virus.pdf');
+  assert.equal(r.status, 400);
+  assert.equal(r.body.eroare, 'Formatul fișierului nu este acceptat. Folosește PDF, JPG sau PNG.');
+  const docx = await upload(sid, 'transcript', Buffer.from('PK\x03\x04 word'), 'cerere.docx');
+  assert.equal(docx.body.eroare, 'Formatul fișierului nu este acceptat. Folosește PDF, JPG sau PNG.');
+});
+
+test('ADMITERE-87 T-03: fisierul peste 10 MB e respins', async () => {
+  const sid = await candidatCuStudii('doc.mare@exemplu.demo');
+  const r = await upload(sid, 'transcript', pdfCu('0'.repeat(10 * 1024 * 1024 + 1)), 'mare.pdf');
+  assert.equal(r.status, 413);
+  assert.equal(r.body.eroare, 'Fișierul depășește 10 MB.');
+});
+
+test('ADMITERE-87: fisier corupt sau protejat cu parola e respins', async () => {
+  const sid = await candidatCuStudii('doc.corupt@exemplu.demo');
+  assert.equal((await upload(sid, 'transcript', Buffer.from('%PDF-1.4 taiat'))).body.eroare, 'Fișierul nu poate fi deschis.');
+  assert.equal((await upload(sid, 'transcript', pdfCu('/Encrypt 5 0 R'))).body.eroare, 'Fișierul este protejat cu parolă.');
+  assert.equal((await upload(sid, 'transcript', Buffer.alloc(0))).body.eroare, 'Fișierul nu poate fi deschis.');
+});
+
+test('ADMITERE-87 T-04: la actul de identitate se pot pune doar 2 fisiere', async () => {
+  const sid = await candidatCuStudii('doc.limita@exemplu.demo');
+  assert.equal((await upload(sid, 'identity_card', PDF, 'fata.pdf')).status, 201);
+  assert.equal((await upload(sid, 'identity_card', PNG, 'verso.png')).status, 201);
+  const r = await upload(sid, 'identity_card', PDF, 'al-treilea.pdf');
+  assert.equal(r.status, 400);
+  assert.equal(r.body.eroare, 'Ai depășit numărul maxim de fișiere pentru acest tip.');
+});
+
+test('ADMITERE-87 T-05: inlocuirea face o versiune noua, cea veche ramane', async () => {
+  const sid = await candidatCuStudii('doc.inlocuire@exemplu.demo');
+  const { body } = await upload(sid, 'transcript', PDF, 'v1.pdf');
+  const r = await upload(sid, 'transcript', PNG, 'v2.png', body.id);
+  assert.equal(r.status, 200);
+  const d = r.body.documente.find((x) => x.id === body.id);
+  assert.equal(d.nume, 'v2.png');
+  assert.equal(d.versiune, 2);
+  assert.equal((await row('SELECT COUNT(*)::int n FROM document_versions WHERE document_id = $1', [body.id])).n, 2);
+});
+
+test('ADMITERE-87: stergerea scoate documentul si fisierele lui', async () => {
+  const sid = await candidatCuStudii('doc.sterge@exemplu.demo');
+  const { body } = await upload(sid, 'cv', PDF, 'cv.pdf');
+  const inainte = readdirSync(documentsDir).length;
+  const r = await as(sid, 'DELETE', `/api/documents/${body.id}`, {});
+  assert.equal(r.status, 200);
+  assert.equal(r.body.documente.length, 0);
+  assert.equal(readdirSync(documentsDir).length, inainte - 1);
+  assert.equal((await as(sid, 'DELETE', `/api/documents/${body.id}`, {})).status, 404);
+});
+
+test('ADMITERE-87 T-07: alt candidat nu poate vedea, inlocui sau sterge documentul', async () => {
+  const ana = await candidatCuStudii('doc.ana@exemplu.demo');
+  const ion = await candidatCuStudii('doc.ion@exemplu.demo');
+  const { body } = await upload(ana, 'transcript', PDF);
+  const vezi = await fetch(`${base}/api/documents/${body.id}/fisier`, { headers: { Cookie: ana } });
+  assert.equal(vezi.status, 200);
+  assert.equal(vezi.headers.get('content-type'), 'application/pdf');
+  assert.deepEqual(Buffer.from(await vezi.arrayBuffer()), PDF);
+  assert.equal((await fetch(`${base}/api/documents/${body.id}/fisier`, { headers: { Cookie: ion } })).status, 404);
+  assert.equal((await fetch(`${base}/api/documents/${body.id}/fisier`)).status, 401);
+  assert.equal((await upload(ion, 'transcript', PNG, 'x.png', body.id)).status, 404);
+  assert.equal((await as(ion, 'DELETE', `/api/documents/${body.id}`, {})).status, 404);
+  assert.equal((await as(ion, 'GET', '/api/documents')).body.documente.length, 0);
+});
+
+test('ADMITERE-87 T-11: acelasi fisier de doua ori da avertizare, nu blocare', async () => {
+  const sid = await candidatCuStudii('doc.dublu@exemplu.demo');
+  await upload(sid, 'transcript', PDF, 'a.pdf');
+  const r = await upload(sid, 'transcript', PDF, 'b.pdf');
+  assert.equal(r.status, 201);
+  assert.equal(r.body.avertizare, 'Ai încărcat deja acest fișier.');
+});
+
+test('ADMITERE-87: operatorul nu are acces la documentele candidatilor', async () => {
+  const { sid } = await as(null, 'POST', '/api/login', { email: 'operator@aurora.demo', parola: 'demo1234' });
+  assert.equal((await as(sid, 'GET', '/api/documents')).status, 403);
+});
+
+test('ADMITERE-87: tipul trebuie sa existe in catalog', async () => {
+  const sid = await candidatCuStudii('doc.tip@exemplu.demo');
+  assert.equal((await upload(sid, 'nu_exista', PDF)).body.eroare, 'Alege tipul documentului.');
+});
+
+test('ADMITERE-87: numele fisierului se curata', async () => {
+  const sid = await candidatCuStudii('doc.nume@exemplu.demo');
+  const r = await upload(sid, 'cv', PDF, '../../etc/<cv>.pdf');
+  assert.equal(r.body.documente[0].nume, 'cv.pdf');
+});
+
+test('ADMITERE-87: verificarea dosarului cere documentele obligatorii', async () => {
+  const sid = await candidatCuStudii('doc.dosar@exemplu.demo');
+  let r = await as(sid, 'POST', '/api/documents/verifica', {});
+  assert.equal(r.status, 400);
+  assert.equal(r.body.eroare, 'Mai ai de completat:');
+  assert.equal(r.body.deCompletat.length, 3);
+  await upload(sid, 'identity_card', PDF);
+  await upload(sid, 'graduation_certificate', PDF); // adeverinta tine locul diplomei
+  const { body } = await upload(sid, 'transcript', PDF);
+  r = await as(sid, 'POST', '/api/documents/verifica', {});
+  assert.equal(r.status, 200);
+  assert.equal(r.body.mesaj, 'Dosarul de bază este complet.');
+  assert.equal((await as(sid, 'GET', '/api/profile')).body.complet, true);
+  // daca sterge un document obligatoriu, dosarul nu mai e complet
+  await as(sid, 'DELETE', `/api/documents/${body.id}`, {});
+  assert.equal((await as(sid, 'GET', '/api/profile')).body.complet, false);
+});
+
+test('ADMITERE-87: cu studii in strainatate se cere si actul de recunoastere', async () => {
+  const sid = await candidatCuStudii('doc.strainatate@exemplu.demo');
+  await as(sid, 'PUT', '/api/profile/studii', { studyCountry: 'MD', highSchool: 'Liceul Exemplu', graduationYear: 2025, track: 'Filologie', bacStatus: 'Promovat', bacAverage: '9,00', studiedAbroad: true, continua: true });
+  const r = await as(sid, 'GET', '/api/documents');
+  assert.ok(r.body.lipsa.some((l) => l.tip === 'foreign_studies_recognition'));
+});
+
+test('ADMITERE-87: incarcarea fara antetul X-File-Name e refuzata', async () => {
+  const sid = await candidatCuStudii('doc.antet@exemplu.demo');
+  const r = await fetch(`${base}/api/documents?tip=cv`, { method: 'POST', headers: { Cookie: sid, 'Content-Type': 'application/pdf' }, body: PDF });
+  assert.equal(r.status, 400);
 });

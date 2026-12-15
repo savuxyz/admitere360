@@ -237,7 +237,7 @@ h1 {
 .profile-card { width: min(100%, 720px); min-height: 780px; }
 .profile-card .brand-row { margin-bottom: 24px; }
 .profile-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.steps { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 28px; }
+.steps { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 28px; }
 .step {
   display: flex;
   align-items: center;
@@ -277,6 +277,51 @@ h1 {
 .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .summary-item { padding: 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--field); }
 .summary-item strong { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+/* ADMITERE-87: pasul Documente, dupa macheta din Figma */
+.doc-intro { position: relative; z-index: 1; margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.doc-group { position: relative; z-index: 1; margin: 0 0 16px; padding: 14px; border: 1px solid #f4c9cc; border-radius: 14px; background: #fff6f6; }
+.doc-group.optional { border-color: #cdd9f3; background: #f5f8ff; }
+.doc-group.specific { border-color: var(--border); background: var(--field); }
+.doc-group-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.doc-group-head .dot { width: 22px; height: 22px; flex: 0 0 22px; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 800; border-radius: 50%; background: var(--red); }
+.doc-group.optional .dot { background: #1f3f8f; }
+.doc-group.specific .dot { background: var(--muted); }
+.doc-group-head h2 { margin: 0; font-size: 15px; }
+.doc-group-head p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.doc-type { padding: 10px 12px; margin-top: 8px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
+.doc-type-head { display: flex; align-items: center; gap: 10px; }
+.doc-type-head svg { width: 22px; height: 22px; flex: 0 0 22px; color: var(--muted); }
+.doc-type-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; }
+.doc-type-name small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.doc-type-name .req { color: var(--red); }
+.doc-file { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0 32px; font-size: 13px; }
+.doc-file .file-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.doc-file .file-name small { color: var(--muted); }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; font-weight: 700; border-radius: 999px; white-space: nowrap; }
+.badge.ok { color: #176942; background: #e6f6ec; }
+.badge.missing, .badge.rejected { color: #b4232c; background: #fde8e9; }
+.badge.review { color: #8a5a00; background: #fff3d6; }
+.doc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.link-button { min-height: 32px; padding: 4px 10px; color: var(--text); font: inherit; font-size: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.link-button:hover { border-color: #aeb2b8; }
+a.link-button { display: inline-flex; align-items: center; text-decoration: none; }
+.link-button.danger { color: #b4232c; }
+.link-button.primary { color: var(--red); border-color: #f2a7ac; }
+.link-button:disabled { opacity: .5; cursor: wait; }
+.doc-type .err:not(:empty) { margin-left: 32px; }
+.doc-warning { margin: 6px 0 0 32px; color: #8a5a00; font-size: 12px; }
+.missing-list { margin: 6px 0 0; padding-left: 18px; }
+.missing-list button { padding: 0; color: inherit; font: inherit; text-decoration: underline; border: 0; background: none; cursor: pointer; }
+:root[data-theme="dark"] .doc-group { border-color: #5b2a2e; background: #2a1e21; }
+:root[data-theme="dark"] .doc-group.optional { border-color: #2d3b5e; background: #1d2433; }
+:root[data-theme="dark"] .doc-group.specific { border-color: var(--border); background: var(--field); }
+:root[data-theme="dark"] .badge.ok { color: #8fe0b0; background: #173325; }
+:root[data-theme="dark"] .badge.missing, :root[data-theme="dark"] .badge.rejected { color: #ffb3b8; background: #3d1d21; }
+:root[data-theme="dark"] .badge.review { color: #ffd98a; background: #3a2f12; }
+@media (max-width: 480px) {
+  .doc-file { margin-left: 0; }
+  .doc-type .err:not(:empty), .doc-warning { margin-left: 0; }
+}
 .profile-card .input-wrap { background: var(--field); }
 .profile-card .input-wrap input { color: var(--text); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -290,6 +335,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
   .step { flex-direction: column; text-align: center; }
   .profile-actions { flex-direction: column-reverse; }
   .profile-actions .button-secondary { width: 100%; }
+  .profile-actions .submit-button { flex: 0 0 auto; }
   .brand-row { margin-bottom: 48px; }
   .benefits { margin-top: 42px; }
 }
@@ -450,7 +496,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
       <nav class="steps" aria-label="Pașii profilului">
         <div class="step active" data-step-indicator="1"><span class="step-number">1</span><span>Date personale</span></div>
         <div class="step" data-step-indicator="2"><span class="step-number">2</span><span>Studii</span></div>
-        <div class="step" data-step-indicator="3"><span class="step-number">3</span><span>Rezumat</span></div>
+        <div class="step" data-step-indicator="3"><span class="step-number">3</span><span>Documente</span></div>
+        <div class="step" data-step-indicator="4"><span class="step-number">4</span><span>Rezumat</span></div>
       </nav>
       <form class="profile-form" id="profile-personal" novalidate>
         <div class="profile-form-grid">
@@ -479,14 +526,25 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
         </div>
         <div class="profile-actions">
           <button type="button" class="button-secondary" data-profile-save="studies">Salvează și continuă mai târziu</button>
-          <button type="submit" class="submit-button"><span>Continuă la rezumat</span></button>
+          <button type="submit" class="submit-button"><span>Continuă la documente</span></button>
+        </div>
+      </form>
+      <form class="profile-form" id="profile-documents" hidden novalidate>
+        <p class="doc-intro">Încarcă documentele necesare în format PDF, JPG sau PNG (max. 10 MB / fișier). Documentele rămân private și le poți refolosi la toate candidaturile.</p>
+        <div class="msg" id="documents-message" role="status" aria-live="polite" hidden></div>
+        <div id="documents-list"></div>
+        <input type="file" id="document-file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
+        <div class="profile-actions">
+          <button type="button" class="button-secondary" id="documents-back">Înapoi la studii</button>
+          <button type="submit" class="submit-button"><span>Verifică dosarul de bază</span></button>
         </div>
       </form>
       <div class="profile-form" id="profile-summary" hidden>
         <div class="summary-grid" id="profile-summary-content"></div>
         <div class="profile-actions">
           <button type="button" class="button-secondary" id="profile-edit-personal">Editează datele personale</button>
-          <button type="button" class="submit-button" id="profile-edit-studies"><span>Editează studiile</span></button>
+          <button type="button" class="button-secondary" id="profile-edit-studies">Editează studiile</button>
+          <button type="button" class="submit-button" id="profile-edit-documents"><span>Editează documentele</span></button>
         </div>
       </div>
     </div>
@@ -607,19 +665,21 @@ function fillProfile(body) {
   profileData = body;
   for (const [name, value] of Object.entries(body.datePersonale || {})) setProfileValue(name, value);
   for (const [name, value] of Object.entries(body.studii || {})) setProfileValue(name, value);
-  showProfileStep(body.pas || 1);
+  showProfileStep(body.complet ? 4 : body.pas || 1);
 }
 
 function showProfileStep(step) {
   $('#profile-personal').hidden = step !== 1;
   $('#profile-studies').hidden = step !== 2;
-  $('#profile-summary').hidden = step !== 3;
+  $('#profile-documents').hidden = step !== 3;
+  $('#profile-summary').hidden = step !== 4;
   document.querySelectorAll('[data-step-indicator]').forEach((el) => {
     const n = Number(el.dataset.stepIndicator);
     el.classList.toggle('active', n === step);
     el.classList.toggle('done', n < step);
   });
-  if (step === 3) renderProfileSummary();
+  if (step === 3) loadDocuments();
+  if (step === 4) renderProfileSummary();
 }
 
 function profileSummaryItem(label, value) {
@@ -637,6 +697,12 @@ function renderProfileSummary() {
     profileSummaryItem('Liceu / colegiu', s.highSchool) + profileSummaryItem('Anul absolvirii', s.graduationYear) +
     profileSummaryItem('Profil', s.track) + profileSummaryItem('Situația bacalaureatului', s.bacStatus) +
     profileSummaryItem('Media generală', s.bacAverage) + profileSummaryItem('Studii în străinătate', s.studiedAbroad ? 'Da' : 'Nu');
+  // documentele le aducem separat, rezumatul apare oricum
+  api('GET', '/api/documents').then((r) => {
+    if (r.status !== 200) return;
+    const nume = (cod) => r.body.tipuri.find((t) => t.cod === cod)?.denumire || cod;
+    $('#profile-summary-content').insertAdjacentHTML('beforeend', r.body.documente.map((d) => profileSummaryItem(nume(d.tip), d.nume + ' · ' + d.status)).join(''));
+  });
 }
 
 function profileFormData(form) {
@@ -690,6 +756,184 @@ $('[data-profile-save="studies"]').onclick = async (e) => {
 };
 $('#profile-edit-personal').onclick = () => showProfileStep(1);
 $('#profile-edit-studies').onclick = () => showProfileStep(2);
+
+// ---------- ADMITERE-87: documentele candidatului ----------
+const MAX_MB = 10;
+const FORMATE = ['application/pdf', 'image/jpeg', 'image/png'];
+const EXTENSII = /\.(pdf|jpe?g|png)$/i;
+const MESAJ_FORMAT = 'Formatul fișierului nu este acceptat. Folosește PDF, JPG sau PNG.';
+const STATUS_CLASA = { 'Încărcat': 'ok', 'În verificare': 'review', 'Respins': 'rejected' };
+const ICON_DOC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"/><path d="M14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/></svg>';
+let docState = null;
+let uploadTarget = null; // { tip } pentru un document nou sau { id, tip } pentru inlocuire
+const typeErrors = {};
+const typeWarnings = {};
+
+const esc = (v) => String(v ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+const marime = (b) => (b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+const dataOra = (iso) => new Date(iso).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function sessionExpired() {
+  clearAuthForm($('#v-login'));
+  clearAuthForm($('#v-register'));
+  show('login');
+  showErrors($('#v-login'), { eroare: 'Sesiunea a expirat. Autentifică-te din nou.' });
+}
+
+function docMessage(text, cls = 'er', html = false) {
+  const m = $('#documents-message');
+  m.hidden = !text;
+  m.className = 'msg ' + cls;
+  if (html) m.innerHTML = text; else m.textContent = text || '';
+}
+
+async function loadDocuments() {
+  const r = await api('GET', '/api/documents');
+  if (r.status === 401) return sessionExpired();
+  if (r.status !== 200) return docMessage('Documentele nu au putut fi încărcate. Încearcă din nou.');
+  docState = r.body;
+  renderDocuments();
+}
+
+function renderType(t) {
+  const docs = docState.documente.filter((d) => d.tip === t.cod);
+  const lipseste = t.cerut && !docs.length && docState.lipsa.some((l) => l.grup.includes(t.cod));
+  const files = docs.map((d) => `
+    <div class="doc-file">
+      <span class="file-name">${esc(d.nume)} <small>(${marime(d.marime)} · ${dataOra(d.incarcatLa)}${d.versiune > 1 ? ' · versiunea ' + d.versiune : ''})</small></span>
+      <span class="badge ${STATUS_CLASA[d.status] || 'ok'}">${d.status === 'Încărcat' ? '✓ ' : ''}${esc(d.status)}</span>
+      <span class="doc-actions">
+        <a class="link-button" href="/api/documents/${d.id}/fisier" target="_blank" rel="noopener">Vezi</a>
+        <button type="button" class="link-button" data-replace="${d.id}" data-type="${t.cod}">Înlocuiește</button>
+        <button type="button" class="link-button danger" data-delete="${d.id}" data-name="${esc(d.nume)}">Șterge</button>
+      </span>
+    </div>`).join('');
+  const poateAdauga = docs.length < t.maxFisiere;
+  return `
+    <div class="doc-type" id="doc-type-${t.cod}">
+      <div class="doc-type-head">
+        ${ICON_DOC}
+        <span class="doc-type-name">${esc(t.denumire)}${t.cerut ? ' <span class="req" aria-label="obligatoriu">*</span>' : ''}
+          ${t.descriere ? `<small>${esc(t.descriere)}</small>` : ''}${t.maxFisiere > 1 ? `<small>Maximum ${t.maxFisiere} fișiere.</small>` : ''}</span>
+        ${lipseste ? '<span class="badge missing">Lipsește</span>' : ''}
+        ${poateAdauga ? `<button type="button" class="link-button primary" data-upload="${t.cod}">${docs.length ? 'Adaugă încă un fișier' : 'Încarcă'}</button>` : ''}
+      </div>
+      ${files}
+      ${typeWarnings[t.cod] ? `<p class="doc-warning">${esc(typeWarnings[t.cod])}</p>` : ''}
+      <div class="err" role="alert">${esc(typeErrors[t.cod] || '')}</div>
+    </div>`;
+}
+
+function renderDocuments() {
+  const t = docState.tipuri;
+  const obligatorii = t.filter((x) => x.cerut);
+  const optionale = t.filter((x) => !x.cerut);
+  $('#documents-list').innerHTML = `
+    <section class="doc-group" aria-labelledby="docs-required">
+      <div class="doc-group-head"><span class="dot">!</span><div><h2 id="docs-required">Documente obligatorii</h2><p>Aceste documente se cer la toate universitățile.${obligatorii.some((x) => x.grup) ? ' Pentru bacalaureat ajunge diploma sau adeverința de absolvire.' : ''}</p></div></div>
+      ${obligatorii.map(renderType).join('')}
+    </section>
+    <section class="doc-group specific" aria-labelledby="docs-specific">
+      <div class="doc-group-head"><span class="dot">i</span><div><h2 id="docs-specific">Documente specifice</h2><p>Documentele suplimentare cerute de universitatea, facultatea sau programul ales apar aici după ce alegi programele.</p></div></div>
+    </section>
+    <section class="doc-group optional" aria-labelledby="docs-optional">
+      <div class="doc-group-head"><span class="dot">+</span><div><h2 id="docs-optional">Alte documente (opționale)</h2><p>Le poți adăuga acum, ca să le ai pregătite pentru candidaturi.</p></div></div>
+      ${optionale.map(renderType).join('')}
+    </section>`;
+}
+
+// verificarea rapida din browser; serverul verifica oricum din nou tipul real si marimea
+function checkFile(file) {
+  if (!EXTENSII.test(file.name) || (file.type && !FORMATE.includes(file.type))) return MESAJ_FORMAT;
+  if (file.size > MAX_MB * 1024 * 1024) return `Fișierul depășește ${MAX_MB} MB.`;
+  if (!file.size) return 'Fișierul nu poate fi deschis.';
+}
+
+async function uploadFile(file) {
+  const target = uploadTarget;
+  uploadTarget = null;
+  if (!target || !file) return;
+  delete typeErrors[target.tip];
+  delete typeWarnings[target.tip];
+  docMessage('');
+  const local = checkFile(file);
+  if (local) { typeErrors[target.tip] = local; return renderDocuments(); }
+  const row = $('#doc-type-' + target.tip);
+  row?.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  try {
+    const r = await fetch(target.id ? '/api/documents/' + target.id : '/api/documents?tip=' + encodeURIComponent(target.tip), {
+      method: target.id ? 'PUT' : 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+      body: file,
+    });
+    const body = await r.json().catch(() => ({}));
+    if (r.status === 401) return sessionExpired();
+    if (r.status === 200 || r.status === 201) {
+      docState = body;
+      if (body.avertizare) typeWarnings[target.tip] = body.avertizare;
+      docMessage(target.id ? 'Documentul a fost înlocuit. Versiunea veche rămâne în istoric.' : 'Documentul a fost încărcat.', 'ok');
+    } else {
+      typeErrors[target.tip] = body.eroare || 'Documentul nu a putut fi încărcat.';
+    }
+  } catch {
+    typeErrors[target.tip] = 'Serverul nu răspunde. Încearcă din nou.';
+  }
+  renderDocuments();
+}
+
+$('#document-file').onchange = (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  uploadFile(file);
+};
+
+$('#documents-list').onclick = async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  uploadTarget = null;
+  if (b.dataset.upload) uploadTarget = { tip: b.dataset.upload };
+  if (b.dataset.replace) uploadTarget = { id: b.dataset.replace, tip: b.dataset.type };
+  if (uploadTarget) return $('#document-file').click();
+  if (b.dataset.delete) {
+    if (!confirm(`Ștergi documentul „${b.dataset.name}”?`)) return;
+    b.disabled = true;
+    const r = await api('DELETE', '/api/documents/' + b.dataset.delete, {});
+    if (r.status === 401) return sessionExpired();
+    if (r.status === 200) { docState = r.body; docMessage('Documentul a fost șters.', 'ok'); if (profileData) profileData.complet = false; }
+    else docMessage(r.body.eroare || 'Documentul nu a putut fi șters.');
+    renderDocuments();
+  }
+};
+
+$('#documents-back').onclick = () => showProfileStep(2);
+
+// „Verifică dosarul de bază” (ADMITERE-63 sect. 4.3)
+$('#profile-documents').onsubmit = (e) => { e.preventDefault(); submit(e.target, async () => {
+  const r = await api('POST', '/api/documents/verifica', {});
+  if (r.status === 401) return sessionExpired();
+  if (r.status === 400 && r.body.deCompletat) {
+    const items = r.body.deCompletat.map((x) => `<li><button type="button" data-go-step="${x.pas}" data-go-type="${esc(x.tip || '')}">${esc(x.text)}</button></li>`).join('');
+    docMessage(`${esc(r.body.eroare)}<ul class="missing-list">${items}</ul>`, 'er', true);
+    $('#documents-message').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (r.status !== 200) return docMessage(r.body.eroare || 'Dosarul nu a putut fi verificat.');
+  const profile = await api('GET', '/api/profile');
+  if (profile.status === 200) fillProfile(profile.body);
+  const msg = $('#profile-message');
+  msg.hidden = false;
+  msg.className = 'msg ok';
+  msg.textContent = r.body.mesaj;
+}); };
+
+$('#documents-message').onclick = (e) => {
+  const b = e.target.closest('[data-go-step]');
+  if (!b) return;
+  const pas = Number(b.dataset.goStep);
+  if (pas !== 3) return showProfileStep(pas);
+  $('#doc-type-' + b.dataset.goType)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+$('#profile-edit-documents').onclick = () => showProfileStep(3);
 
 // dupa creare mergem la login cu e-mailul deja scris
 $('#v-register').onsubmit = (e) => { e.preventDefault(); submit(e.target, async (d) => {

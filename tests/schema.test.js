@@ -17,3 +17,10 @@ test('datele profilului sunt optionale', () => {
   assert.match(sql, /last_name VARCHAR\(50\),/);
   assert.match(sql, /birth_date DATE,/);
 });
+const docs = readFileSync(new URL('../sql/002_documents.sql', import.meta.url), 'utf8');
+test('ADMITERE-87: schema documentelor are catalogul, documentele si versiunile', () => {
+  for (const table of ['document_types', 'documents', 'document_versions']) {
+    assert.match(docs, new RegExp('CREATE TABLE IF NOT EXISTS public\\.' + table + '\\b'));
+  }
+  assert.equal((docs.match(/^  \('[a-z_]+', /gm) || []).length, 17);
+});

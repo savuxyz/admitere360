@@ -52,6 +52,21 @@ Toate cererile si raspunsurile sunt JSON. Sesiunea e in cookie, deci din browser
 
 `continua: false` = butonul „Salveaza si continua mai tarziu” (campurile lipsa sunt permise, raspunsul are `mesaj`). `continua: true` = „Continua la ...” (cere tot ce e obligatoriu si trece la pasul urmator). Valorile pentru `track`: Matematică-informatică, Științe ale naturii, Filologie, Științe sociale, Tehnologic, Vocațional, Altul; pentru `bacStatus`: Promovat, Nepromovat, În curs.
 
+### Documente (ADMITERE-87)
+
+Pasul 3 din profil. Tipurile de documente, regulile si mesajele sunt din ADMITERE-63 sect. 4.3 si ADMITERE-65. Se pot incarca doar dupa pasii 1 si 2.
+
+| Ruta | Ce face |
+|---|---|
+| `GET /api/documents` | `{ tipuri, documente, lipsa, complet }`: catalogul (17 tipuri), documentele candidatului si ce documente obligatorii lipsesc |
+| `POST /api/documents?tip=identity_card` | corpul cererii este fisierul, cu antetul `X-File-Name` (numele, cu `encodeURIComponent`) → 201 |
+| `PUT /api/documents/:id` | inlocuieste fisierul; se face o versiune noua, cea veche ramane in istoric |
+| `DELETE /api/documents/:id` | sterge documentul si fisierele lui |
+| `GET /api/documents/:id/fisier` | deschide fisierul, doar pentru proprietar |
+| `POST /api/documents/verifica` | butonul „Verifică dosarul de bază”: `{ eroare: "Mai ai de completat:", deCompletat }` sau dosarul devine complet |
+
+Se accepta doar PDF, JPG si PNG de cel mult 10 MB; tipul se verifica pe server dupa continutul fisierului, nu dupa extensie. Fisierele se salveaza in `storage/documents/` (sau in folderul din `DOCUMENTS_DIR`), sub nume aleatoare; folderul nu se urca pe GitHub.
+
 ## Cum lucram
 
 1. Iei un task din Jira si il muti in In curs.

@@ -5,9 +5,13 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { createPool, getProfileByUserId } from './src/db/postgres.js';
 import { ProfilCandidat } from './src/models/ProfilCandidat.js';
 import { Educatie } from './src/models/Educatie.js';
+import { documentRoutes } from './src/documents.js';
 
 const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
-const SCHEMA = readFileSync(new URL('./sql/001_initial_schema.sql', import.meta.url), 'utf8');
+const SCHEMA = ['001_initial_schema.sql', '002_documents.sql']
+  .map((f) => readFileSync(new URL(`./sql/${f}`, import.meta.url), 'utf8')).join('\n');
+// fisierele incarcate stau aici, nu in public/ si nu pe GitHub
+const DOCUMENTS_DIR = process.env.DOCUMENTS_DIR || fileURLToPath(new URL('./storage/documents/', import.meta.url));
 
 export async function openDb(connectionString) {
   const db = createPool(connectionString);
@@ -151,7 +155,7 @@ function readJson(req) {
 // hash fals, ca un e-mail inexistent sa dureze cat unul existent
 const DUMMY_HASH = hashPassword('nu-exista-1');
 
-export function createApp(db) {
+export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
   const one = async (sql, params) => (await db.query(sql, params)).rows[0];
   const q = {
     userByEmail: (email) => one('SELECT id, password_hash, role, failed_logins, locked_until FROM users WHERE lower(email) = $1', [email]),
@@ -195,6 +199,8 @@ export function createApp(db) {
     send(res, 200, complet ? { pas } : { pas, mesaj: 'Datele au fost salvate. Poți continua mai târziu.' });
   const gresit = (res, erori) => send(res, 400, { eroare: 'Corectează câmpurile marcate.', erori });
   // de facut: profilul se blocheaza la editare dupa depunerea dosarului (ADMITERE-91)
+
+  const documente = documentRoutes({ db, send, candidat, dir: documentsDir });
 
   const routes = {
     'GET /api/profile': async (req, res) => {
@@ -299,7 +305,8 @@ export function createApp(db) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...NO_CACHE });
       return res.end(INDEX);
     }
-    const handler = routes[`${req.method} ${path}`];
+    const doc = documente(req.method, path);
+    const handler = doc?.handler ?? routes[`${req.method} ${path}`];
     if (!handler) return send(res, 404, { eroare: 'Pagina nu există.' });
     try {
       let body = {};
@@ -308,13 +315,18 @@ export function createApp(db) {
         // pe VPS nginx trebuie sa pastreze Host (proxy_set_header Host $host)
         const origin = req.headers.origin;
         if (origin && origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}`) return send(res, 403, { eroare: 'Cerere invalidă.' });
+        // la documente corpul e fisierul; antetul X-File-Name nu poate fi trimis de pe alt site fara permisiune (CORS)
+        if (doc?.raw) {
+          if (req.headers['x-file-name'] == null) return send(res, 400, { eroare: 'Cerere invalidă.' });
+          return await handler(req, res);
+        }
         if (!req.headers['content-type']?.startsWith('application/json')) return send(res, 415, { eroare: 'Cerere invalidă.' });
         body = await readJson(req);
         if (!body || typeof body !== 'object' || Array.isArray(body)) return send(res, 400, { eroare: 'Cerere invalidă.' });
       }
       await handler(req, res, body);
     } catch (err) {
-      if (err.status) return send(res, err.status, { eroare: 'Cerere invalidă.' });
+      if (err.status) return send(res, err.status, { eroare: err.mesaj ?? 'Cerere invalidă.' });
       // doar codul erorii, fara date din cerere
       console.error('eroare server', err.code ?? err.name);
       send(res, 500, { eroare: 'A apărut o eroare. Încearcă din nou.' });
