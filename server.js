@@ -199,7 +199,9 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
   const salvat = (res, pas, complet) =>
     send(res, 200, complet ? { pas } : { pas, mesaj: 'Datele au fost salvate. Poți continua mai târziu.' });
   const gresit = (res, erori) => send(res, 400, { eroare: 'Corectează câmpurile marcate.', erori });
-  // de facut: profilul se blocheaza la editare dupa depunerea dosarului (ADMITERE-91)
+  // ADMITERE-53: profilul nu se mai schimba dupa depunere
+  const depus = async (userId) => Boolean(await one("SELECT 1 FROM applications WHERE candidate_id = $1 AND status = 'Trimisă' LIMIT 1", [userId]));
+  const blocat = (res) => send(res, 409, { eroare: 'Profilul nu mai poate fi modificat după trimiterea unei candidaturi.' });
 
   // current_step nu da inapoi, asa ca pasii 1 si 2 se verifica pe datele salvate
   const pasiIncompleti = async (userId) => {
@@ -223,6 +225,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
       send(res, 200, {
         pas: p.currentStep ?? 1,
         complet: p.isComplete ?? false,
+        blocat: await depus(u.id),
         email: u.email,
         datePersonale: Object.fromEntries(['lastName', 'firstName', 'birthDate', 'citizenship', 'phone', 'addressLocality', 'addressStreet'].map((k) => [k, p[k] ?? null])),
         studii: Object.fromEntries(['studyCountry', 'highSchool', 'graduationYear', 'track', 'bacStatus', 'bacAverage', 'studiedAbroad'].map((k) => [k, s[k] ?? (k === 'studiedAbroad' ? false : null)])),
@@ -231,6 +234,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
     'PUT /api/profile/date-personale': async (req, res, b) => {
       const u = await candidat(req, res);
       if (!u) return;
+      if (await depus(u.id)) return blocat(res);
       const p = ProfilCandidat.dinFormular({
         ...b,
         lastName: text(b.lastName), firstName: text(b.firstName),
@@ -249,6 +253,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
     'PUT /api/profile/studii': async (req, res, b) => {
       const u = await candidat(req, res);
       if (!u) return;
+      if (await depus(u.id)) return blocat(res);
       const prof = (await db.query('SELECT current_step FROM profiles WHERE user_id = $1', [u.id])).rows[0];
       if (!prof || prof.current_step < 2) return send(res, 409, { eroare: 'Completează mai întâi datele personale.' });
       const s = Educatie.dinFormular({
