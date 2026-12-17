@@ -34,6 +34,10 @@ Parola pentru toate: `demo1234`
 - Operator Aurora: `operator@aurora.demo`
 - Administrator Aurora: `admin@aurora.demo`
 
+`npm run db:demo` completeaza contul de candidat cu profil, documente si candidaturi fictive. Operatorul si administratorul nu au inca ecrane proprii.
+
+Cu `DOAR_VIZUALIZARE=1` merg doar autentificarea si citirea; conturile noi si orice modificare primesc 403.
+
 Ca sa pornesti de la zero, stergi baza `admitere360_v2`, o creezi din nou goala si pornesti iar serverul.
 
 ## API (pentru interfata, ADMITERE-71)
