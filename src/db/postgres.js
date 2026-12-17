@@ -17,3 +17,18 @@ export async function getProfileByUserId(db, authenticatedUserId) {
   );
   return result.rows[0] ?? null;
 }
+
+export async function tranzactie(db, fn) {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const r = await fn(client);
+    await client.query('COMMIT');
+    return r;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}

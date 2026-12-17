@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, writeFile, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { tranzactie } from './db/postgres.js';
 
 export const MAX_MB = 10;
 export const MESAJE = {
@@ -154,21 +155,6 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
   // dupa o stergere dosarul trebuie verificat din nou
   const dosarModificat = (userId) => db.query('UPDATE profiles SET is_complete = FALSE WHERE user_id = $1 AND is_complete', [userId]);
 
-  const tranzactie = async (fn) => {
-    const client = await db.connect();
-    try {
-      await client.query('BEGIN');
-      const r = await fn(client);
-      await client.query('COMMIT');
-      return r;
-    } catch (err) {
-      await client.query('ROLLBACK');
-      throw err;
-    } finally {
-      client.release();
-    }
-  };
-
   const handlers = {
     lista: async (req, res) => {
       const u = await candidat(req, res);
@@ -187,7 +173,7 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
       if (!f) return;
       const nume = await salveaza(f.buf);
       try {
-        const r = await tranzactie(async (client) => {
+        const r = await tranzactie(db, async (client) => {
           // blocam documentele de acest tip ale candidatului, ca doua incarcari simultane sa nu treaca de limita
           await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`${u.id}:${tip.code}`]);
           const existente = (await client.query(
@@ -218,7 +204,7 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
       if (!f) return;
       const nume = await salveaza(f.buf);
       try {
-        await tranzactie((client) => versiuneNoua(client, d.id, d.ultima + 1, f, nume, u.id));
+        await tranzactie(db, (client) => versiuneNoua(client, d.id, d.ultima + 1, f, nume, u.id));
       } catch (err) {
         await sterge(nume);
         throw err;
