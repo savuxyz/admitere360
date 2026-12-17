@@ -560,19 +560,23 @@ const $ = (s) => document.querySelector(s);
 // trimite cererea la server si intoarce status + raspuns
 async function api(method, url, data) {
   const r = await fetch(url, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined });
-  return { status: r.status, body: await r.json().catch(() => ({})) };
+  const body = await r.json().catch(() => ({}));
+  // limita din nginx raspunde cu HTML, fara mesaj
+  if (r.status === 429) body.eroare ??= 'Prea multe cereri. Așteaptă puțin și încearcă din nou.';
+  return { status: r.status, body };
 }
 
 // mesajul general sus si erorile sub fiecare camp
 function showErrors(form, body, cls = 'er') {
-  const msg = form.querySelector('.msg');
+  const msg = form.querySelector('.msg') ?? form.closest('.card').querySelector('.msg');
   if (msg) { msg.hidden = !body.eroare; msg.className = 'msg ' + cls; msg.textContent = body.eroare || ''; }
   for (const input of form.querySelectorAll('input, select')) {
     const e = body.erori?.[input.name];
     input.setAttribute('aria-invalid', e ? 'true' : 'false');
     const row = input.closest('.f');
     if (!row) continue;
-    row.querySelector('.err').textContent = e || '';
+    const err = row.querySelector('.err');
+    if (err) err.textContent = e || '';
     row.querySelector('.input-wrap')?.classList.toggle('has-error', Boolean(e));
   }
 }
@@ -619,7 +623,9 @@ async function start() {
     if (status !== 200) {
       clearAuthForm($('#v-login'));
       clearAuthForm($('#v-register'));
-      return show('login');
+      show('login');
+      if (status !== 401) showErrors($('#v-login'), { eroare: body.eroare || 'Serverul nu răspunde. Încearcă din nou.' });
+      return;
     }
     $('#c-email').textContent = body.email;
     $('#c-rol').textContent = ROLURI[body.rol] || '';
@@ -726,7 +732,7 @@ async function saveProfile(form, endpoint, continua) {
     return;
   }
   if (r.status !== 200) {
-    showErrors(form, { eroare: 'Profilul nu a putut fi salvat.' });
+    showErrors(form, { eroare: r.body.eroare || 'Profilul nu a putut fi salvat.' });
     return;
   }
   const profile = await api('GET', '/api/profile');
@@ -954,6 +960,8 @@ $('#logout').onclick = async () => {
   show('login');
 };
 
+// pe serverul public conturile demo au alta parola
+$('.demo-accounts').hidden = !['localhost', '127.0.0.1'].includes(location.hostname);
 document.querySelectorAll('[data-demo]').forEach((b) => b.onclick = () => {
   $('#v-login').elements.email.value = b.dataset.demo;
   $('#v-login').elements.parola.value = 'demo1234';
