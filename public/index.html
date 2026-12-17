@@ -322,6 +322,15 @@ a.link-button { display: inline-flex; align-items: center; text-decoration: none
   .doc-file { margin-left: 0; }
   .doc-type .err:not(:empty), .doc-warning { margin-left: 0; }
 }
+.tabs, .filters { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.tabs button, .filters button { min-height: 40px; padding: 8px 16px; color: var(--text); font-size: 14px; font-weight: 700; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.tabs button[aria-current], .filters button[aria-pressed="true"] { color: #fff; border-color: #d0142c; background: #d0142c; }
+.list-item { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; margin: 0 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--field); }
+.list-item > div { flex: 1 1 240px; min-width: 0; }
+.list-item h2 { margin: 0; font-size: 15px; }
+.list-item p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.list-item .missing-list { color: var(--text); font-size: 13px; }
+.search-wrap { margin-bottom: 14px; }
 .profile-card .input-wrap { background: var(--field); }
 .profile-card .input-wrap input { color: var(--text); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -493,6 +502,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
     <p class="account-role" id="c-rol"></p>
     <div class="msg" id="profile-message" role="status" aria-live="polite" hidden></div>
     <div id="candidate-profile">
+      <nav class="tabs" aria-label="Secțiuni">
+        <button type="button" data-tab="dosar">Dosar</button>
+        <button type="button" data-tab="programe">Programe</button>
+        <button type="button" data-tab="candidaturi">Candidaturi</button>
+      </nav>
+      <div id="tab-dosar">
       <nav class="steps" aria-label="Pașii profilului">
         <div class="step active" data-step-indicator="1"><span class="step-number">1</span><span>Date personale</span></div>
         <div class="step" data-step-indicator="2"><span class="step-number">2</span><span>Studii</span></div>
@@ -546,6 +561,21 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
           <button type="button" class="button-secondary" id="profile-edit-studies">Editează studiile</button>
           <button type="button" class="submit-button" id="profile-edit-documents"><span>Editează documentele</span></button>
         </div>
+      </div>
+      </div>
+      <div id="tab-programe" hidden>
+        <label class="visually-hidden" for="program-search">Caută universitate sau program</label>
+        <div class="input-wrap search-wrap"><input id="program-search" type="search" placeholder="Caută universitate sau program"></div>
+        <div class="filters" role="group" aria-label="Ciclul de studii">
+          <button type="button" data-cycle="" aria-pressed="true">Toate</button>
+          <button type="button" data-cycle="Licență" aria-pressed="false">Licență</button>
+          <button type="button" data-cycle="Master" aria-pressed="false">Master</button>
+        </div>
+        <div id="programs-list"></div>
+      </div>
+      <div id="tab-candidaturi" hidden>
+        <p class="doc-intro">Demo educațional: trimiterea este simulată, dosarul nu ajunge la universitate.</p>
+        <div id="applications-list"></div>
       </div>
     </div>
     <p class="muted account-info" id="c-info" hidden></p>
@@ -630,6 +660,7 @@ async function start() {
     $('#c-email').textContent = body.email;
     $('#c-rol').textContent = ROLURI[body.rol] || '';
     show('cont');
+    showTab('dosar');
     if (body.rol !== 'candidate') {
       $('#candidate-profile').hidden = true;
       $('#c-info').hidden = false;
@@ -656,6 +687,28 @@ async function start() {
     show('login');
     showErrors($('#v-login'), { eroare: 'Nu s-a putut conecta la server. Încearcă din nou.' });
   }
+}
+
+const TABURI = {
+  dosar: ['Profilul meu', 'Completează dosarul în trei pași.'],
+  programe: ['Programe de studiu', 'Caută universități și specializări care ți se potrivesc.'],
+  candidaturi: ['Candidaturile mele', 'Urmărește stadiul candidaturilor tale.'],
+};
+function showTab(tab) {
+  for (const t in TABURI) $('#tab-' + t).hidden = t !== tab;
+  document.querySelectorAll('[data-tab]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tab));
+  [$('#account-title').textContent, $('#v-cont .intro p').textContent] = TABURI[tab];
+  profileMessage('');
+  if (tab === 'programe') loadPrograms();
+  if (tab === 'candidaturi') loadApplications();
+}
+document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
+
+function profileMessage(text, cls = 'er') {
+  const m = $('#profile-message');
+  m.hidden = !text;
+  m.className = 'msg ' + cls;
+  m.textContent = text;
 }
 
 let profileData = null;
