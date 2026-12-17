@@ -34,7 +34,7 @@ Parola pentru toate: `demo1234`
 - Operator Aurora: `operator@aurora.demo`
 - Administrator Aurora: `admin@aurora.demo`
 
-`npm run db:demo` completeaza contul de candidat cu profil, documente si candidaturi fictive. Operatorul si administratorul nu au inca ecrane proprii.
+`npm run db:demo` completeaza contul de candidat cu profil, documente si candidaturi fictive si adauga programele universitatii fictive Aurora, la care lucreaza operatorul demo. Se poate rula de mai multe ori.
 
 Cu `DOAR_VIZUALIZARE=1` merg doar autentificarea si citirea; conturile noi si orice modificare primesc 403.
 
@@ -82,6 +82,23 @@ Se accepta doar PDF, JPG si PNG de cel mult 10 MB; tipul se verifica pe server d
 | `DELETE /api/applications/:id` | sterge o ciorna |
 
 Dupa prima trimitere profilul nu se mai poate modifica, iar documentele trimise nu se mai pot sterge. La master se cere diploma de licenta. Termenul unui program e in `programs.application_deadline`; gol = fara termen.
+
+### Operator si administrator (ADMITERE-92, 93)
+
+Drepturile sunt cele din matricea de la ADMITERE-53. Operatorul = personalul unei facultati; facultatea vine din cont, nu din cerere. Administratorul nu are acces la profiluri, dosare si documente.
+
+| Ruta | Cine | Ce face |
+|---|---|---|
+| `GET /api/operator/applications` (si `/:id`) | operator | dosarele trimise la facultatea lui |
+| `POST /api/operator/applications/:id/status` | operator | `{ status, motiv }`: Trimisă → În verificare → Completări cerute / Validată / Respinsă |
+| `GET /api/operator/documents/:id` | operator | un document trimis la facultatea lui |
+| `GET`, `PUT /api/staff/programs` | operator, admin | operatorul schimba doar termenul si starea programelor lui |
+| `POST /api/staff/programs` | admin | program nou |
+| `GET`, `POST`, `PUT /api/admin/users` | admin | conturi de personal, activare si dezactivare |
+| `GET`, `PUT /api/admin/document-types` | admin | ce documente se cer si marimea maxima |
+| `GET /api/admin/audit` | admin | jurnalul, doar citire |
+
+La `Completări cerute` candidatul inlocuieste documentele si trimite din nou; profilul ramane blocat.
 
 ## Cum lucram
 

@@ -1,6 +1,6 @@
-// Completeaza contul demo de candidat prin API, cu aceleasi verificari ca in interfata. Toate datele sunt fictive.
+// Completeaza conturile demo prin API, cu aceleasi verificari ca in interfata. Toate datele sunt fictive.
 import http from 'node:http';
-import { openDb, createApp, DEMO_PASSWORD } from '../server.js';
+import { openDb, createApp, AURORA, DEMO_PASSWORD } from '../server.js';
 
 // PDF de o pagina, cu textul dat (fara diacritice)
 function pdf(text) {
@@ -32,34 +32,61 @@ async function cere(method, path, body, headers = { 'Content-Type': 'application
   return { raspuns, cookie: r.headers.get('set-cookie')?.split(';')[0] };
 }
 
-try {
-  sid = (await cere('POST', '/api/login', { email: 'ana@exemplu.demo', parola: DEMO_PASSWORD })).cookie;
-  if ((await cere('GET', '/api/applications')).raspuns.candidaturi.length) {
-    console.log('Contul demo are deja date, nu schimb nimic.');
-  } else {
-    await cere('PUT', '/api/profile/date-personale', {
-      lastName: 'Popescu', firstName: 'Ana', birthDate: '2007-04-12', citizenship: 'RO', phone: '+40700000000',
-      addressLocality: 'Iași', addressStreet: 'Strada Exemplu 1', continua: true,
+const intra = async (email) => { sid = ''; sid = (await cere('POST', '/api/login', { email, parola: DEMO_PASSWORD })).cookie; };
+const areCandidatura = async (cod) => (await cere('GET', '/api/applications')).raspuns.candidaturi.some((a) => a.program === cod);
+async function aplica(cod) {
+  const { id } = (await cere('POST', '/api/applications', { program: cod })).raspuns;
+  await cere('POST', `/api/applications/${id}/trimite`, {});
+  return id;
+}
+
+async function candidat() {
+  await cere('PUT', '/api/profile/date-personale', {
+    lastName: 'Popescu', firstName: 'Ana', birthDate: '2007-04-12', citizenship: 'RO', phone: '+40700000000',
+    addressLocality: 'Iași', addressStreet: 'Strada Exemplu 1', continua: true,
+  });
+  await cere('PUT', '/api/profile/studii', {
+    studyCountry: 'RO', highSchool: 'Colegiul Exemplu', graduationYear: 2026, track: 'Matematică-informatică',
+    bacStatus: 'Promovat', bacAverage: '8,75', studiedAbroad: false, continua: true,
+  });
+  for (const [tip, nume, text] of [
+    ['identity_card', 'carte-identitate.pdf', 'Carte de identitate'],
+    ['high_school_diploma', 'diploma-bac.pdf', 'Diploma de bacalaureat'],
+    ['transcript', 'foaie-matricola.pdf', 'Foaie matricola'],
+  ]) await cere('POST', `/api/documents?tip=${tip}`, pdf(text), { 'Content-Type': 'application/pdf', 'X-File-Name': nume });
+  await cere('POST', '/api/documents/verifica', {});
+  for (const cod of ['PRG-UAIC-001', 'PRG-UBB-001']) await aplica(cod);
+  // la master lipseste diploma de licenta, deci ramane ciorna
+  await cere('POST', '/api/applications', { program: 'PRG-UAIC-004' });
+}
+
+// universitatea fictiva la care lucreaza operatorul demo
+async function aurora() {
+  await intra('admin@aurora.demo');
+  const existente = (await cere('GET', '/api/staff/programs')).raspuns.programe.map((p) => p.cod);
+  for (const [cod, denumire, limba] of [['PRG-AUR-001', 'Informatică', 'Română'], ['PRG-AUR-002', 'Informatică aplicată', 'Engleză']]) {
+    if (existente.includes(cod)) continue;
+    await cere('POST', '/api/staff/programs', {
+      cod, denumire, limba, universitate: AURORA[0], facultate: AURORA[1], oras: 'Cluj-Napoca', domeniu: 'Informatică', ciclu: 'Licență', durata: 3,
+      forma: 'Învățământ cu frecvență', finantare: 'Buget / Taxă', an: '2026-2027', termen: '', stare: 'Activ',
     });
-    await cere('PUT', '/api/profile/studii', {
-      studyCountry: 'RO', highSchool: 'Colegiul Exemplu', graduationYear: 2026, track: 'Matematică-informatică',
-      bacStatus: 'Promovat', bacAverage: '8,75', studiedAbroad: false, continua: true,
-    });
-    for (const [tip, nume, text] of [
-      ['identity_card', 'carte-identitate.pdf', 'Carte de identitate'],
-      ['high_school_diploma', 'diploma-bac.pdf', 'Diploma de bacalaureat'],
-      ['transcript', 'foaie-matricola.pdf', 'Foaie matricola'],
-    ]) await cere('POST', `/api/documents?tip=${tip}`, pdf(text), { 'Content-Type': 'application/pdf', 'X-File-Name': nume });
-    await cere('POST', '/api/documents/verifica', {});
-    for (const program of ['PRG-UAIC-001', 'PRG-UBB-001']) {
-      const { id } = (await cere('POST', '/api/applications', { program })).raspuns;
-      await cere('POST', `/api/applications/${id}/trimite`, {});
-    }
-    // la master lipseste diploma de licenta, deci ramane ciorna
-    await cere('POST', '/api/applications', { program: 'PRG-UAIC-004' });
-    console.log('Contul ana@exemplu.demo are profil, documente si candidaturi.');
   }
+  await intra('ana@exemplu.demo');
+  if (await areCandidatura('PRG-AUR-001')) return;
+  await aplica('PRG-AUR-001');
+  const id = await aplica('PRG-AUR-002');
+  await intra('operator@aurora.demo');
+  const status = (nou, motiv) => cere('POST', `/api/operator/applications/${id}/status`, { status: nou, motiv });
+  await status('În verificare');
+  await status('Completări cerute', 'Foaia matricolă nu se citește bine. Te rugăm să o încarci din nou.');
+}
+
+try {
+  await intra('ana@exemplu.demo');
+  if (!await areCandidatura('PRG-UAIC-001')) await candidat();
+  await aurora();
   await cere('POST', '/api/logout', {});
+  console.log('Conturile demo au date.');
 } finally {
   server.close();
   await db.end();
