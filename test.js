@@ -137,6 +137,15 @@ test('ADMITERE-70: cereri ciudate primesc raspuns scurt, fara detalii', async ()
   assert.deepEqual(await r.json(), { eroare: 'Pagina nu există.' });
 });
 
+test('ADMITERE-70: o adresa invalida primeste 400 si serverul ramane pornit', { timeout: 5000 }, async () => {
+  const { port } = server.address();
+  const status = await new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port, path: '//' }, (r) => { r.resume(); resolve(r.statusCode); }).on('error', reject);
+  });
+  assert.equal(status, 400);
+  assert.equal((await fetch(base + '/')).status, 200);
+});
+
 async function candidatNou(email) {
   await call('POST', '/api/register', cont(email));
   return (await as(null, 'POST', '/api/login', { email, parola: 'parola123' })).sid;
