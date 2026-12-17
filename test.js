@@ -602,3 +602,25 @@ test('ADMITERE-91: alt candidat sau operatorul nu ajung la candidatura', async (
   assert.equal((await as(sid, 'GET', '/api/applications')).status, 403);
   assert.equal((await trimite(sid, id)).status, 403);
 });
+
+test('ADMITERE-75: in modul doar vizualizare merge login-ul, dar nu se modifica nimic', async () => {
+  const demo = http.createServer(createApp(db, { documentsDir, doarVizualizare: true })).listen(0);
+  const cere = (method, path, sid, data = {}) => fetch(`http://127.0.0.1:${demo.address().port}${path}`, {
+    method, headers: { 'Content-Type': 'application/json', ...(sid && { Cookie: sid }) }, body: method === 'GET' ? undefined : JSON.stringify(data),
+  });
+  try {
+    const nou = cont('doar.vizualizare@exemplu.demo');
+    assert.equal((await cere('POST', '/api/register', null, nou)).status, 403);
+    assert.equal(await row('SELECT 1 FROM users WHERE email = $1', [nou.email]), undefined);
+    const login = await cere('POST', '/api/login', null, { email: 'ana@exemplu.demo', parola: 'demo1234' });
+    assert.equal(login.status, 200);
+    const sid = login.headers.get('set-cookie').split(';')[0];
+    assert.equal((await (await cere('GET', '/api/me', sid)).json()).doarVizualizare, true);
+    for (const path of ['/api/profile', '/api/documents', '/api/programs', '/api/applications']) assert.equal((await cere('GET', path, sid)).status, 200);
+    const id = '00000000-0000-4000-8000-000000000000';
+    for (const [m, path] of [['PUT', '/api/profile/date-personale'], ['PUT', '/api/profile/studii'], ['POST', '/api/documents'], ['PUT', `/api/documents/${id}`],
+      ['DELETE', `/api/documents/${id}`], ['POST', '/api/documents/verifica'], ['POST', '/api/applications'], ['POST', `/api/applications/${id}/trimite`], ['DELETE', `/api/applications/${id}`]])
+      assert.equal((await cere(m, path, sid)).status, 403, `${m} ${path}`);
+    assert.equal((await cere('POST', '/api/logout', sid)).status, 200);
+  } finally { demo.close(); }
+});
