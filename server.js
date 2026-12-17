@@ -9,7 +9,10 @@ import { documentRoutes } from './src/documents.js';
 import { applicationRoutes } from './src/applications.js';
 import { staffRoutes } from './src/staff.js';
 
-const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
+const PAGINI = {
+  '/': readFileSync(new URL('./public/acasa.html', import.meta.url)),
+  '/cont': readFileSync(new URL('./public/index.html', import.meta.url)),
+};
 const OG = readFileSync(new URL('./public/og.png', import.meta.url));
 const SCHEMA = ['001_initial_schema.sql', '002_documents.sql', '003_applications.sql', '004_staff.sql']
   .map((f) => readFileSync(new URL(`./sql/${f}`, import.meta.url), 'utf8')).join('\n');
@@ -328,9 +331,9 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
     let path;
     try { path = new URL(req.url, 'http://x').pathname; }
     catch { return send(res, 400, { eroare: 'Cerere invalidă.' }); }
-    if (req.method === 'GET' && path === '/') {
+    if (req.method === 'GET' && Object.hasOwn(PAGINI, path)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...NO_CACHE });
-      return res.end(INDEX);
+      return res.end(PAGINI[path]);
     }
     // imaginea care apare cand trimiti linkul
     if (req.method === 'GET' && path === '/og.png') {

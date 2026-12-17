@@ -1373,7 +1373,10 @@ document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
 // la Back/Forward browserul poate arata pagina veche din memorie, asa ca verificam iar sesiunea
 addEventListener('pageshow', (e) => { if (e.persisted) start(); });
 
-start();
+// „Începe dosarul” de pe pagina principala duce la #cont-nou; pe site-ul doar pentru vizualizare ramanem la conturile demo
+start().then(() => {
+  if (location.hash === '#cont-nou' && !$('#v-login').hidden && !document.body.classList.contains('view-only')) show('register');
+});
 </script>
 </body>
 </html>
