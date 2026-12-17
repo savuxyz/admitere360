@@ -17,7 +17,7 @@ const MAX_MB = 10;
 const str = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const dataCorecta = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
 
-export function staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont, hashPassword }) {
+export function staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont, hashPassword, doarVizualizare }) {
   const all = async (sql, p) => (await db.query(sql, p)).rows;
   const operator = cuRol('operator');
   const admin = cuRol('admin');
@@ -116,7 +116,7 @@ export function staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont, hash
          JOIN document_versions v ON v.id = d.document_version_id JOIN applications a ON a.id = d.application_id JOIN programs p ON p.code = a.program_code
          WHERE v.id = $1 AND p.university = $2 AND p.faculty = $3 AND a.status <> 'Ciornă' LIMIT 1`, [id, u.university, u.faculty]);
       if (!v) return send(res, 404, { eroare: 'Documentul nu există.' });
-      await jurnal(db, u, 'Document deschis', `dosar ${v.dosar.slice(0, 8).toUpperCase()}, ${v.requested_type}`);
+      if (!doarVizualizare) await jurnal(db, u, 'Document deschis', `dosar ${v.dosar.slice(0, 8).toUpperCase()}, ${v.requested_type}`);
       await trimiteFisier(res, v);
     },
 

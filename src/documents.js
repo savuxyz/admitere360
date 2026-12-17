@@ -9,7 +9,6 @@ import { ID, rutare } from './rute.js';
 export const MAX_MB = 10;
 export const MESAJE = {
   format: 'Formatul fișierului nu este acceptat. Folosește PDF, JPG sau PNG.',
-  marime: `Fișierul depășește ${MAX_MB} MB.`,
   prea_multe: 'Ai depășit numărul maxim de fișiere pentru acest tip.',
   corupt: 'Fișierul nu poate fi deschis.',
   parola: 'Fișierul este protejat cu parolă.',
@@ -59,17 +58,19 @@ export function numeCurat(raw) {
   return (n || 'document').slice(0, 255);
 }
 
+// limita vine din catalog, o poate schimba administratorul
+const preaMare = (max) => `Fișierul depășește ${max / 1024 / 1024} MB.`;
 // citeste corpul cererii ca octeti; peste limita nu mai pastram nimic
 function citesteFisier(req, max) {
   return new Promise((resolve, reject) => {
     if (Number(req.headers['content-length']) > max) {
       req.resume();
-      return reject(Object.assign(new Error('mare'), { mesaj: MESAJE.marime, status: 413 }));
+      return reject(Object.assign(new Error('mare'), { mesaj: preaMare(max), status: 413 }));
     }
     let size = 0;
     const chunks = [];
     req.on('data', (c) => { size += c.length; if (size <= max) chunks.push(c); });
-    req.on('end', () => (size > max ? reject(Object.assign(new Error('mare'), { mesaj: MESAJE.marime, status: 413 })) : resolve(Buffer.concat(chunks))));
+    req.on('end', () => (size > max ? reject(Object.assign(new Error('mare'), { mesaj: preaMare(max), status: 413 })) : resolve(Buffer.concat(chunks))));
     req.on('error', reject);
   });
 }

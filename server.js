@@ -219,7 +219,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
 
   const { ruta: documente, dosar, trimiteFisier } = documentRoutes({ db, send, candidat, pasiIncompleti, dir: documentsDir });
   const candidaturi = applicationRoutes({ db, send, candidat, dosar });
-  const staff = staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont: checkRegister, hashPassword });
+  const staff = staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont: checkRegister, hashPassword, doarVizualizare });
 
   const routes = {
     'GET /api/profile': async (req, res) => {
