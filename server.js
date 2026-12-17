@@ -230,7 +230,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
       const e = checkDatePersonale(p, complet);
       if (Object.keys(e).length) return gresit(res, e);
       if (p.valideaza().length) return send(res, 400, { eroare: 'Cerere invalidă.' });
-      await upsert('profiles', { ...p.catreBazaDeDate(u.id), current_step: complet ? 2 : 1 },
+      await upsert('profiles', { ...p.catreBazaDeDate(u.id), is_complete: false, current_step: complet ? 2 : 1 },
         ', current_step = GREATEST(profiles.current_step, EXCLUDED.current_step)');
       const { current_step: pas } = (await db.query('SELECT current_step FROM profiles WHERE user_id = $1', [u.id])).rows[0];
       salvat(res, pas, complet);
@@ -251,6 +251,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
       if (Object.keys(e).length) return gresit(res, e);
       if (s.valideaza().length) return send(res, 400, { eroare: 'Cerere invalidă.' });
       await upsert('education', s.catreBazaDeDate(u.id));
+      await db.query('UPDATE profiles SET is_complete = FALSE WHERE user_id = $1', [u.id]);
       let pas = prof.current_step;
       if (complet) pas = (await db.query('UPDATE profiles SET current_step = GREATEST(current_step, 3) WHERE user_id = $1 RETURNING current_step', [u.id])).rows[0].current_step;
       salvat(res, pas, complet);
