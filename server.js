@@ -200,7 +200,16 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
   const gresit = (res, erori) => send(res, 400, { eroare: 'Corectează câmpurile marcate.', erori });
   // de facut: profilul se blocheaza la editare dupa depunerea dosarului (ADMITERE-91)
 
-  const documente = documentRoutes({ db, send, candidat, dir: documentsDir });
+  // current_step nu da inapoi, asa ca pasii 1 si 2 se verifica pe datele salvate
+  const pasiIncompleti = async (userId) => {
+    const row = await getProfileByUserId(db, userId) ?? {};
+    const pasi = [];
+    if (Object.keys(checkDatePersonale(ProfilCandidat.dinBazaDeDate(row), true)).length) pasi.push({ pas: 1, text: 'Datele personale' });
+    if (Object.keys(checkStudii(Educatie.dinBazaDeDate(row), true)).length) pasi.push({ pas: 2, text: 'Studiile' });
+    return pasi;
+  };
+
+  const documente = documentRoutes({ db, send, candidat, pasiIncompleti, dir: documentsDir });
 
   const routes = {
     'GET /api/profile': async (req, res) => {

@@ -77,7 +77,7 @@ function cerut(t, ctx) {
   return false;
 }
 
-export function documentRoutes({ db, send, candidat, dir }) {
+export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
   const all = async (sql, p) => (await db.query(sql, p)).rows;
   const one = async (sql, p) => (await db.query(sql, p)).rows[0];
   const tipuri = () => all('SELECT * FROM document_types WHERE active ORDER BY sort_order, code');
@@ -264,11 +264,8 @@ export function documentRoutes({ db, send, candidat, dir }) {
     verifica: async (req, res) => {
       const u = await candidat(req, res);
       if (!u) return;
-      const pas = await pasProfil(u.id);
       const s = await situatie(u.id);
-      const deCompletat = [];
-      if (pas < 2) deCompletat.push({ pas: 1, text: 'Datele personale' });
-      if (pas < 3) deCompletat.push({ pas: 2, text: 'Studiile' });
+      const deCompletat = await pasiIncompleti(u.id);
       for (const l of s.lipsa) deCompletat.push({ pas: 3, text: l.mesaj, tip: l.tip });
       if (deCompletat.length) return send(res, 400, { eroare: 'Mai ai de completat:', deCompletat });
       await db.query('UPDATE profiles SET is_complete = TRUE WHERE user_id = $1', [u.id]);
