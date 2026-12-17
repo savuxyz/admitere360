@@ -293,7 +293,9 @@ export function createApp(db) {
   };
 
   return async (req, res) => {
-    const path = new URL(req.url, 'http://x').pathname;
+    let path;
+    try { path = new URL(req.url, 'http://x').pathname; }
+    catch { return send(res, 400, { eroare: 'Cerere invalidă.' }); }
     if (req.method === 'GET' && path === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...NO_CACHE });
       return res.end(INDEX);
