@@ -716,6 +716,8 @@ $('#logout').onclick = async () => {
   show('login');
 };
 
+// pe serverul public conturile demo au alta parola
+$('.demo-accounts').hidden = !['localhost', '127.0.0.1'].includes(location.hostname);
 document.querySelectorAll('[data-demo]').forEach((b) => b.onclick = () => {
   $('#v-login').elements.email.value = b.dataset.demo;
   $('#v-login').elements.parola.value = 'demo1234';
