@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, writeFile, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tranzactie } from './db/postgres.js';
+import { ID, rutare } from './rute.js';
 
 export const MAX_MB = 10;
 export const MESAJE = {
@@ -278,21 +279,13 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
     },
   };
 
-  const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
-  const rute = [
-    ['GET', /^\/api\/documents$/, handlers.lista],
-    ['POST', /^\/api\/documents$/, handlers.incarca, true],
-    ['POST', /^\/api\/documents\/verifica$/, handlers.verifica],
-    ['PUT', new RegExp(`^/api/documents/${ID}$`), handlers.inlocuieste, true],
-    ['DELETE', new RegExp(`^/api/documents/${ID}$`), handlers.sterge],
-    ['GET', new RegExp(`^/api/documents/${ID}/fisier$`), handlers.vezi],
-  ];
-  // raw = corpul cererii e chiar fisierul, nu JSON
-  const ruta = (method, path) => {
-    for (const [m, re, handler, raw] of rute) {
-      const match = m === method && re.exec(path);
-      if (match) return { handler: (req, res, body) => handler(req, res, match[1], body), raw: Boolean(raw) };
-    }
-  };
+  const ruta = rutare([
+    ['GET', '/api/documents', handlers.lista],
+    ['POST', '/api/documents', handlers.incarca, true],
+    ['POST', '/api/documents/verifica', handlers.verifica],
+    ['PUT', `/api/documents/${ID}`, handlers.inlocuieste, true],
+    ['DELETE', `/api/documents/${ID}`, handlers.sterge],
+    ['GET', `/api/documents/${ID}/fisier`, handlers.vezi],
+  ]);
   return { ruta, dosar };
 }

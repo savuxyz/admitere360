@@ -1,4 +1,5 @@
 import { tranzactie } from './db/postgres.js';
+import { ID, rutare } from './rute.js';
 
 const MESAJE = {
   program: 'Programul nu există sau nu mai primește candidaturi.',
@@ -96,18 +97,11 @@ export function applicationRoutes({ db, send, candidat, dosar }) {
     },
   };
 
-  const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
-  const rute = [
-    ['GET', /^\/api\/programs$/, handlers.programe],
-    ['GET', /^\/api\/applications$/, handlers.lista],
-    ['POST', /^\/api\/applications$/, handlers.creeaza],
-    ['DELETE', new RegExp(`^/api/applications/${ID}$`), handlers.sterge],
-    ['POST', new RegExp(`^/api/applications/${ID}/trimite$`), handlers.trimite],
-  ];
-  return (method, path) => {
-    for (const [m, re, handler] of rute) {
-      const match = m === method && re.exec(path);
-      if (match) return { handler: (req, res, body) => handler(req, res, match[1], body) };
-    }
-  };
+  return rutare([
+    ['GET', '/api/programs', handlers.programe],
+    ['GET', '/api/applications', handlers.lista],
+    ['POST', '/api/applications', handlers.creeaza],
+    ['DELETE', `/api/applications/${ID}`, handlers.sterge],
+    ['POST', `/api/applications/${ID}/trimite`, handlers.trimite],
+  ]);
 }
