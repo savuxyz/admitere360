@@ -9,7 +9,7 @@ import { documentRoutes } from './src/documents.js';
 import { applicationRoutes } from './src/applications.js';
 
 const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
-const SCHEMA = ['001_initial_schema.sql', '002_documents.sql', '003_applications.sql']
+const SCHEMA = ['001_initial_schema.sql', '002_documents.sql', '003_applications.sql', '004_staff.sql']
   .map((f) => readFileSync(new URL(`./sql/${f}`, import.meta.url), 'utf8')).join('\n');
 // fisierele incarcate stau aici, nu in public/ si nu pe GitHub
 const DOCUMENTS_DIR = process.env.DOCUMENTS_DIR || fileURLToPath(new URL('./storage/documents/', import.meta.url));
@@ -23,6 +23,8 @@ export async function openDb(connectionString) {
 
 export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'demo1234';
 const DEMO = [['ana@exemplu.demo', 'candidate'], ['operator@aurora.demo', 'operator'], ['admin@aurora.demo', 'admin']];
+// universitate fictiva, din prototip
+export const AURORA = ['Universitatea Aurora', 'Facultatea de Informatică'];
 async function seedDemo(db) {
   for (const [email, role] of DEMO) {
     await db.query(
@@ -30,6 +32,7 @@ async function seedDemo(db) {
       [email, hashPassword(DEMO_PASSWORD), role],
     );
   }
+  await db.query("UPDATE users SET university = $1, faculty = $2 WHERE email = 'operator@aurora.demo' AND university IS NULL", AURORA);
 }
 
 function hashPassword(password) {
