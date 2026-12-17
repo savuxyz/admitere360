@@ -1016,9 +1016,11 @@ async function loadPrograms() {
 
 const faraDiacritice = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 function renderPrograms() {
-  const cauta = faraDiacritice($('#program-search').value.trim());
-  const gasite = programs.filter((p) => (!cycle || p.ciclu === cycle) &&
-    faraDiacritice([p.universitate, p.facultate, p.denumire, p.oras].join(' ')).includes(cauta));
+  const cuvinte = faraDiacritice($('#program-search').value).split(/\s+/);
+  const gasite = programs.filter((p) => {
+    const text = faraDiacritice([p.universitate, p.facultate, p.denumire, p.oras].join(' '));
+    return (!cycle || p.ciclu === cycle) && cuvinte.every((c) => text.includes(c));
+  });
   $('#programs-list').innerHTML = gasite.map((p) => `
     <article class="list-item">
       <div>
