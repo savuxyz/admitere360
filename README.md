@@ -67,6 +67,18 @@ Pasul 3 din profil. Tipurile de documente, regulile si mesajele sunt din ADMITER
 
 Se accepta doar PDF, JPG si PNG de cel mult 10 MB; tipul se verifica pe server dupa continutul fisierului, nu dupa extensie. Fisierele se salveaza in `storage/documents/` (sau in folderul din `DOCUMENTS_DIR`), sub nume aleatoare; folderul nu se urca pe GitHub.
 
+### Candidaturi (ADMITERE-91)
+
+| Ruta | Ce face |
+|---|---|
+| `GET /api/programs` | programele active din ADMITERE-88, cu `aplicat` si `deschis` |
+| `GET /api/applications` | candidaturile mele; la ciorne, `deCompletat` spune ce lipseste |
+| `POST /api/applications` | `{ program: "PRG-UAIC-001" }` → 201, ciorna; una singura pe program |
+| `POST /api/applications/:id/trimite` | verifica din nou dosarul si termenul, apoi trece in `Trimisă` |
+| `DELETE /api/applications/:id` | sterge o ciorna |
+
+Dupa prima trimitere profilul nu se mai poate modifica, iar documentele trimise nu se mai pot sterge. La master se cere diploma de licenta. Termenul unui program e in `programs.application_deadline`; gol = fara termen.
+
 ## Cum lucram
 
 1. Iei un task din Jira si il muti in In curs.
