@@ -39,6 +39,10 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.view-only :is([data-go="register"], .divider, .profile-actions, [data-apply], [data-send], [data-discard], [data-upload], [data-replace], [data-delete]) { display: none !important; }
+.view-only #profile-summary .profile-actions { display: flex !important; }
+.view-only-note { position: relative; z-index: 1; margin: 0 0 16px; padding: 10px 14px; font-size: 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); }
+body:not(.view-only) .view-only-note { display: none; }
 body {
   min-width: 320px;
   min-height: 100vh;
@@ -501,6 +505,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
     <p class="account-email" id="c-email"></p>
     <p class="account-role" id="c-rol"></p>
     <div class="msg" id="profile-message" role="status" aria-live="polite" hidden></div>
+    <p class="view-only-note">Site demonstrativ, doar pentru vizualizare. Datele sunt fictive și nu pot fi modificate.</p>
     <div id="candidate-profile">
       <nav class="tabs" aria-label="Secțiuni">
         <button type="button" data-tab="dosar">Dosar</button>
@@ -647,9 +652,20 @@ const INFO = {
 };
 
 // intreaba serverul daca suntem logati si arata pagina potrivita rolului
+function viewOnly(da) {
+  document.body.classList.toggle('view-only', da);
+  // parola demo e publica, deci pe server conturile apar doar cand nu se poate modifica nimic
+  $('.demo-accounts').hidden = !da && !['localhost', '127.0.0.1'].includes(location.hostname);
+  if (da) {
+    $('.demo-accounts').open = true;
+    $('#profile-edit-documents span').textContent = 'Vezi documentele';
+  }
+}
+
 async function start() {
   try {
     const { status, body } = await api('GET', '/api/me');
+    viewOnly(Boolean(body.doarVizualizare));
     if (status !== 200) {
       clearAuthForm($('#v-login'));
       clearAuthForm($('#v-register'));
@@ -1113,11 +1129,10 @@ $('#logout').onclick = async () => {
   show('login');
 };
 
-// pe serverul public conturile demo au alta parola
-$('.demo-accounts').hidden = !['localhost', '127.0.0.1'].includes(location.hostname);
 document.querySelectorAll('[data-demo]').forEach((b) => b.onclick = () => {
   $('#v-login').elements.email.value = b.dataset.demo;
   $('#v-login').elements.parola.value = 'demo1234';
+  $('#v-login').requestSubmit();
 });
 document.querySelectorAll('[data-go]').forEach((a) => a.onclick = (e) => {
   e.preventDefault();
