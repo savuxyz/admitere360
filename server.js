@@ -7,6 +7,7 @@ import { ProfilCandidat } from './src/models/ProfilCandidat.js';
 import { Educatie } from './src/models/Educatie.js';
 import { documentRoutes } from './src/documents.js';
 import { applicationRoutes } from './src/applications.js';
+import { staffRoutes } from './src/staff.js';
 
 const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
 const SCHEMA = ['001_initial_schema.sql', '002_documents.sql', '003_applications.sql', '004_staff.sql']
@@ -162,12 +163,12 @@ const DUMMY_HASH = hashPassword('nu-exista-1');
 export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = process.env.DOAR_VIZUALIZARE === '1' } = {}) {
   const one = async (sql, params) => (await db.query(sql, params)).rows[0];
   const q = {
-    userByEmail: (email) => one('SELECT id, password_hash, role, failed_logins, locked_until FROM users WHERE lower(email) = $1', [email]),
+    userByEmail: (email) => one('SELECT id, password_hash, role, failed_logins, locked_until, active FROM users WHERE lower(email) = $1', [email]),
     setFails: (n, until, id) => db.query('UPDATE users SET failed_logins = $1, locked_until = $2 WHERE id = $3', [n, until, id]),
     insertUser: (email, hash) => db.query("INSERT INTO users (email, password_hash, email_verified, role) VALUES ($1, $2, TRUE, 'candidate')", [email, hash]),
     insertSession: (token, userId, expires) => db.query('INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)', [token, userId, expires]),
     deleteSession: (token) => db.query('DELETE FROM sessions WHERE token = $1', [token]),
-    sessionUser: (token, now) => one('SELECT u.id, u.email, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > $2', [token, now]),
+    sessionUser: (token, now) => one('SELECT u.id, u.email, u.role, u.university, u.faculty FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > $2 AND u.active', [token, now]),
   };
 
   const tokenOf = (req) => /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
@@ -182,12 +183,13 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
   };
 
   // id-ul vine din sesiune, nu din cerere
-  const candidat = async (req, res) => {
+  const cuRol = (...roluri) => async (req, res) => {
     const u = await currentUser(req);
     if (!u) return send(res, 401, { eroare: 'Trebuie să te autentifici.' });
-    if (u.role !== 'candidate') return send(res, 403, { eroare: 'Acces interzis.' });
+    if (!roluri.includes(u.role)) return send(res, 403, { eroare: 'Acces interzis.' });
     return u;
   };
+  const candidat = cuRol('candidate');
   // coloanele vin din modele (lista fixa), nu din cerere
   const upsert = (table, row, extraSet = '') => {
     const cols = Object.keys(row);
@@ -203,7 +205,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
     send(res, 200, complet ? { pas } : { pas, mesaj: 'Datele au fost salvate. Poți continua mai târziu.' });
   const gresit = (res, erori) => send(res, 400, { eroare: 'Corectează câmpurile marcate.', erori });
   // ADMITERE-53: profilul nu se mai schimba dupa depunere
-  const depus = async (userId) => Boolean(await one("SELECT 1 FROM applications WHERE candidate_id = $1 AND status = 'Trimisă' LIMIT 1", [userId]));
+  const depus = async (userId) => Boolean(await one("SELECT 1 FROM applications WHERE candidate_id = $1 AND status <> 'Ciornă' LIMIT 1", [userId]));
   const blocat = (res) => send(res, 409, { eroare: 'Profilul nu mai poate fi modificat după trimiterea unei candidaturi.' });
 
   // current_step nu da inapoi, asa ca pasii 1 si 2 se verifica pe datele salvate
@@ -215,8 +217,9 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
     return pasi;
   };
 
-  const { ruta: documente, dosar } = documentRoutes({ db, send, candidat, pasiIncompleti, dir: documentsDir });
+  const { ruta: documente, dosar, trimiteFisier } = documentRoutes({ db, send, candidat, pasiIncompleti, dir: documentsDir });
   const candidaturi = applicationRoutes({ db, send, candidat, dosar });
+  const staff = staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont: checkRegister, hashPassword });
 
   const routes = {
     'GET /api/profile': async (req, res) => {
@@ -304,6 +307,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
         }
         return send(res, 401, { eroare: 'E-mailul sau parola sunt incorecte.' });
       }
+      if (!u.active) return send(res, 403, { eroare: 'Contul este dezactivat.' });
       await q.setFails(0, 0, u.id);
       send(res, 200, { rol: u.role }, await startSession(u.id, b.remember !== false));
     },
@@ -327,7 +331,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...NO_CACHE });
       return res.end(INDEX);
     }
-    const doc = documente(req.method, path) ?? candidaturi(req.method, path);
+    const doc = documente(req.method, path) ?? candidaturi(req.method, path) ?? staff(req.method, path);
     const handler = doc?.handler ?? routes[`${req.method} ${path}`];
     if (!handler) return send(res, 404, { eroare: 'Pagina nu există.' });
     if (doarVizualizare && req.method !== 'GET' && !['/api/login', '/api/logout'].includes(path))

@@ -171,6 +171,19 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
   // dupa o stergere dosarul trebuie verificat din nou
   const dosarModificat = (userId) => db.query('UPDATE profiles SET is_complete = FALSE WHERE user_id = $1 AND is_complete', [userId]);
 
+  async function trimiteFisier(res, v) {
+    const buf = await readFile(fisier(v.storage_path));
+    res.writeHead(200, {
+      'Content-Type': v.mime_type,
+      'Content-Length': buf.length,
+      'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(v.original_name)}`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+    });
+    res.end(buf);
+  }
+
   const handlers = {
     lista: async (req, res) => {
       const u = await candidat(req, res);
@@ -256,16 +269,7 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
         `SELECT v.storage_path, v.mime_type, v.original_name FROM documents d JOIN document_versions v ON v.id = d.current_version_id
          WHERE d.id = $1 AND d.owner_id = $2`, [id, u.id]);
       if (!v) return send(res, 404, { eroare: MESAJE.inexistent });
-      const buf = await readFile(fisier(v.storage_path));
-      res.writeHead(200, {
-        'Content-Type': v.mime_type,
-        'Content-Length': buf.length,
-        'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(v.original_name)}`,
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
-      });
-      res.end(buf);
+      await trimiteFisier(res, v);
     },
 
     // butonul „Verifică dosarul de bază” (ADMITERE-63 sect. 4.3)
@@ -287,5 +291,5 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
     ['DELETE', `/api/documents/${ID}`, handlers.sterge],
     ['GET', `/api/documents/${ID}/fisier`, handlers.vezi],
   ]);
-  return { ruta, dosar };
+  return { ruta, dosar, trimiteFisier };
 }
