@@ -772,3 +772,11 @@ test('ADMITERE-92: regula schimbata de administrator se aplica imediat si apare 
   assert.equal(jurnal[0].actiune, 'Regulă modificată');
   assert.equal(jurnal[0].cine, 'admin@aurora.demo');
 });
+
+test('ADMITERE-75: pagina are metadata, iar imaginea linkului se deschide', async () => {
+  const html = await (await fetch(base + '/')).text();
+  assert.match(html, /property="og:image" content="https:\/\/roadmitere\.com\/og\.png"/);
+  const r = await fetch(base + '/og.png');
+  assert.equal(r.headers.get('content-type'), 'image/png');
+  assert.equal(Buffer.from(await r.arrayBuffer()).subarray(1, 4).toString(), 'PNG');
+});

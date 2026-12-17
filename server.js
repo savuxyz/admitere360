@@ -10,6 +10,7 @@ import { applicationRoutes } from './src/applications.js';
 import { staffRoutes } from './src/staff.js';
 
 const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
+const OG = readFileSync(new URL('./public/og.png', import.meta.url));
 const SCHEMA = ['001_initial_schema.sql', '002_documents.sql', '003_applications.sql', '004_staff.sql']
   .map((f) => readFileSync(new URL(`./sql/${f}`, import.meta.url), 'utf8')).join('\n');
 // fisierele incarcate stau aici, nu in public/ si nu pe GitHub
@@ -330,6 +331,11 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
     if (req.method === 'GET' && path === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...NO_CACHE });
       return res.end(INDEX);
+    }
+    // imaginea care apare cand trimiti linkul
+    if (req.method === 'GET' && path === '/og.png') {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+      return res.end(OG);
     }
     const doc = documente(req.method, path) ?? candidaturi(req.method, path) ?? staff(req.method, path);
     const handler = doc?.handler ?? routes[`${req.method} ${path}`];
