@@ -474,3 +474,122 @@ test('ADMITERE-87: incarcarea fara antetul X-File-Name e refuzata', async () => 
   const r = await fetch(`${base}/api/documents?tip=cv`, { method: 'POST', headers: { Cookie: sid, 'Content-Type': 'application/pdf' }, body: PDF });
   assert.equal(r.status, 400);
 });
+
+
+// ---------- ADMITERE-91: depunerea candidaturii ----------
+async function candidatCuDosar(email) {
+  const sid = await candidatCuStudii(email);
+  for (const tip of ['identity_card', 'high_school_diploma', 'transcript']) await upload(sid, tip, pdfCu(tip), `${tip}.pdf`);
+  return sid;
+}
+const aplica = async (sid, program) => (await as(sid, 'POST', '/api/applications', { program })).body.id;
+const trimite = (sid, id) => as(sid, 'POST', `/api/applications/${id}/trimite`, {});
+
+test('ADMITERE-91: programele se vad doar dupa login si au cele 18 din ADMITERE-88', async () => {
+  assert.equal((await call('GET', '/api/programs')).status, 401);
+  const sid = await candidatCuStudii('cand.programe@exemplu.demo');
+  const r = await as(sid, 'GET', '/api/programs');
+  assert.equal(r.body.programe.length, 18);
+  assert.equal(r.body.programe.some((p) => p.aplicat), false);
+});
+
+test('ADMITERE-91: o singura candidatura la un program', async () => {
+  const sid = await candidatCuStudii('cand.dubla@exemplu.demo');
+  assert.equal((await as(sid, 'POST', '/api/applications', { program: 'PRG-UAIC-001' })).status, 201);
+  const r = await as(sid, 'POST', '/api/applications', { program: 'PRG-UAIC-001' });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.eroare, 'Ai deja o candidatură la acest program.');
+  assert.equal((await as(sid, 'POST', '/api/applications', { program: 'NU-EXISTA' })).status, 404);
+  assert.equal((await as(sid, 'POST', '/api/applications', { program: ['x'] })).status, 404);
+});
+
+test('ADMITERE-91: dosarul incomplet nu se trimite si spune ce lipseste', async () => {
+  const sid = await candidatCuStudii('cand.incomplet@exemplu.demo');
+  const id = await aplica(sid, 'PRG-UAIC-001');
+  const r = await trimite(sid, id);
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body.deCompletat.map((x) => x.tip), ['identity_card', 'high_school_diploma', 'transcript']);
+  const { candidaturi } = (await as(sid, 'GET', '/api/applications')).body;
+  assert.equal(candidaturi[0].status, 'Ciornă');
+  assert.equal(candidaturi[0].deCompletat.length, 3);
+});
+
+test('ADMITERE-91: candidatura completa se trimite o singura data, cu versiunea documentelor de atunci', async () => {
+  const sid = await candidatCuDosar('cand.complet@exemplu.demo');
+  await upload(sid, 'cv', PDF, 'cv.pdf');
+  const id = await aplica(sid, 'PRG-UAIC-001');
+  const [r1, r2] = await Promise.all([trimite(sid, id), trimite(sid, id)]);
+  assert.deepEqual([r1.status, r2.status].sort(), [200, 409]);
+  const { candidaturi } = (await as(sid, 'GET', '/api/applications')).body;
+  assert.equal(candidaturi[0].status, 'Trimisă');
+  assert.ok(candidaturi[0].trimisaLa);
+  const trimise = async () => (await db.query('SELECT requested_type, document_version_id FROM application_documents WHERE application_id = $1 ORDER BY 1', [id])).rows;
+  const inainte = await trimise();
+  assert.deepEqual(inainte.map((x) => x.requested_type), ['high_school_diploma', 'identity_card', 'transcript']);
+  const { documente } = (await as(sid, 'GET', '/api/documents')).body;
+  assert.equal((await upload(sid, 'transcript', PNG, 'nou.png', documente.find((d) => d.tip === 'transcript').id)).status, 200);
+  assert.deepEqual(await trimise(), inainte);
+});
+
+test('ADMITERE-91 / T-06: dupa trimitere profilul si documentele trimise sunt blocate', async () => {
+  const sid = await candidatCuDosar('cand.blocat@exemplu.demo');
+  await upload(sid, 'cv', PDF, 'cv.pdf');
+  await trimite(sid, await aplica(sid, 'PRG-UAIC-001'));
+  assert.equal((await as(sid, 'GET', '/api/profile')).body.blocat, true);
+  assert.equal((await as(sid, 'PUT', '/api/profile/date-personale', { lastName: 'Alt', continua: false })).status, 409);
+  assert.equal((await as(sid, 'PUT', '/api/profile/studii', { continua: false })).status, 409);
+  const { documente } = (await as(sid, 'GET', '/api/documents')).body;
+  const id = (tip) => documente.find((d) => d.tip === tip).id;
+  const r = await as(sid, 'DELETE', `/api/documents/${id('transcript')}`, {});
+  assert.equal(r.status, 409);
+  assert.equal(r.body.eroare, 'Documentul este folosit într-o candidatură trimisă.');
+  assert.equal((await fetch(`${base}/api/documents/${id('transcript')}/fisier`, { headers: { Cookie: sid } })).status, 200);
+  assert.equal((await as(sid, 'DELETE', `/api/documents/${id('cv')}`, {})).status, 200);
+});
+
+test('ADMITERE-91 / T-12: acelasi dosar merge la mai multe programe, la master se cere licenta', async () => {
+  const sid = await candidatCuDosar('cand.multe@exemplu.demo');
+  const licenta = await aplica(sid, 'PRG-UAIC-001');
+  const alta = await aplica(sid, 'PRG-UBB-001');
+  const master = await aplica(sid, 'PRG-UAIC-004');
+  assert.equal((await trimite(sid, licenta)).status, 200);
+  assert.equal((await trimite(sid, alta)).status, 200);
+  const r = await trimite(sid, master);
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body.deCompletat.map((x) => x.text), ['Încarcă diploma de licență.']);
+  await upload(sid, 'bachelor_diploma', PDF, 'licenta.pdf');
+  assert.equal((await trimite(sid, master)).status, 200);
+});
+
+test('ADMITERE-91: dupa termen nu se mai poate trimite', async () => {
+  const sid = await candidatCuDosar('cand.termen@exemplu.demo');
+  const id = await aplica(sid, 'PRG-UB-004');
+  await db.query("UPDATE programs SET application_deadline = CURRENT_DATE - 1 WHERE code = 'PRG-UB-004'");
+  const r = await trimite(sid, id);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.eroare, 'Perioada de înscriere la acest program s-a încheiat.');
+  await db.query("UPDATE programs SET application_deadline = CURRENT_DATE WHERE code = 'PRG-UB-004'");
+  assert.equal((await trimite(sid, id)).status, 200);
+  await db.query("UPDATE programs SET application_deadline = NULL WHERE code = 'PRG-UB-004'");
+});
+
+test('ADMITERE-91: ciorna se poate sterge, candidatura trimisa nu', async () => {
+  const sid = await candidatCuDosar('cand.sterge@exemplu.demo');
+  const ciorna = await aplica(sid, 'PRG-UB-001');
+  const trimisa = await aplica(sid, 'PRG-UB-002');
+  await trimite(sid, trimisa);
+  assert.equal((await as(sid, 'DELETE', `/api/applications/${ciorna}`, {})).status, 200);
+  assert.equal((await as(sid, 'DELETE', `/api/applications/${trimisa}`, {})).status, 409);
+});
+
+test('ADMITERE-91: alt candidat sau operatorul nu ajung la candidatura', async () => {
+  const ana = await candidatCuDosar('cand.ana@exemplu.demo');
+  const ion = await candidatCuDosar('cand.ion@exemplu.demo');
+  const id = await aplica(ana, 'PRG-UAIC-001');
+  assert.equal((await trimite(ion, id)).status, 404);
+  assert.equal((await as(ion, 'DELETE', `/api/applications/${id}`, {})).status, 404);
+  assert.equal((await as(ion, 'GET', '/api/applications')).body.candidaturi.length, 0);
+  const { sid } = await as(null, 'POST', '/api/login', { email: 'operator@aurora.demo', parola: 'demo1234' });
+  assert.equal((await as(sid, 'GET', '/api/applications')).status, 403);
+  assert.equal((await trimite(sid, id)).status, 403);
+});
