@@ -507,7 +507,7 @@ async function api(method, url, data) {
 
 // mesajul general sus si erorile sub fiecare camp
 function showErrors(form, body, cls = 'er') {
-  const msg = form.querySelector('.msg');
+  const msg = form.querySelector('.msg') ?? form.closest('.card').querySelector('.msg');
   if (msg) { msg.hidden = !body.eroare; msg.className = 'msg ' + cls; msg.textContent = body.eroare || ''; }
   for (const input of form.querySelectorAll('input, select')) {
     const e = body.erori?.[input.name];
