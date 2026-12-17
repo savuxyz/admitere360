@@ -209,7 +209,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
     return pasi;
   };
 
-  const documente = documentRoutes({ db, send, candidat, pasiIncompleti, dir: documentsDir });
+  const { ruta: documente, dosar } = documentRoutes({ db, send, candidat, pasiIncompleti, dir: documentsDir });
 
   const routes = {
     'GET /api/profile': async (req, res) => {

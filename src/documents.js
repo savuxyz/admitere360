@@ -22,6 +22,7 @@ const LIPSA = {
   identity_card: 'Încarcă actul de identitate.',
   bac: 'Încarcă diploma de bacalaureat.',
   transcript: 'Încarcă foaia matricolă.',
+  bachelor_diploma: 'Încarcă diploma de licență.',
   foreign_studies_recognition: 'Încarcă actul de recunoaștere a studiilor din străinătate.',
 };
 
@@ -73,6 +74,9 @@ function citesteFisier(req, max) {
 
 // ce tipuri sunt cerute candidatului; programele vor putea adauga cerinte (ADMITERE-88/89)
 function cerut(t, ctx) {
+  // ADMITERE-65 sect. 5.2: la master se cere diploma de licenta, nu cea de bacalaureat
+  if (t.code === 'bachelor_diploma') return ctx.ciclu === 'Master';
+  if (t.alternative_group === 'bac' && ctx.ciclu === 'Master') return false;
   if (t.requirement === 'obligatoriu') return true;
   if (t.code === 'foreign_studies_recognition') return ctx.studiedAbroad;
   return false;
@@ -103,12 +107,12 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
   });
 
   // lista de cerinte si ce lipseste (ADMITERE-87 „Verificarea completitudinii”)
-  async function situatie(userId) {
+  async function situatie(userId, ciclu = 'Licență') {
     const [ts, ds, edu] = await Promise.all([
       tipuri(), documente(userId),
       one('SELECT studied_abroad FROM education WHERE user_id = $1', [userId]),
     ]);
-    const ctx = { studiedAbroad: Boolean(edu?.studied_abroad) };
+    const ctx = { ciclu, studiedAbroad: Boolean(edu?.studied_abroad) };
     const are = new Set(ds.filter((d) => d.status !== 'Respins').map((d) => d.document_type_code));
     const lipsa = [];
     const vazute = new Set();
@@ -129,6 +133,16 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
       documente: ds.map(deTrimis),
       lipsa,
       complet: lipsa.length === 0,
+    };
+  }
+
+  // ce mai lipseste pentru un ciclu de studii si documentele care se trimit
+  async function dosar(userId, ciclu) {
+    const s = await situatie(userId, ciclu);
+    const cerute = new Set(s.tipuri.filter((t) => t.cerut).map((t) => t.cod));
+    return {
+      deCompletat: [...await pasiIncompleti(userId), ...s.lipsa.map((l) => ({ pas: 3, text: l.mesaj, tip: l.tip }))],
+      documente: s.documente.filter((d) => cerute.has(d.tip) && d.status !== 'Respins'),
     };
   }
 
@@ -250,9 +264,7 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
     verifica: async (req, res) => {
       const u = await candidat(req, res);
       if (!u) return;
-      const s = await situatie(u.id);
-      const deCompletat = await pasiIncompleti(u.id);
-      for (const l of s.lipsa) deCompletat.push({ pas: 3, text: l.mesaj, tip: l.tip });
+      const { deCompletat } = await dosar(u.id);
       if (deCompletat.length) return send(res, 400, { eroare: 'Mai ai de completat:', deCompletat });
       await db.query('UPDATE profiles SET is_complete = TRUE WHERE user_id = $1', [u.id]);
       send(res, 200, { complet: true, mesaj: 'Dosarul de bază este complet.' });
@@ -269,10 +281,11 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
     ['GET', new RegExp(`^/api/documents/${ID}/fisier$`), handlers.vezi],
   ];
   // raw = corpul cererii e chiar fisierul, nu JSON
-  return (method, path) => {
+  const ruta = (method, path) => {
     for (const [m, re, handler, raw] of rute) {
       const match = m === method && re.exec(path);
       if (match) return { handler: (req, res, body) => handler(req, res, match[1], body), raw: Boolean(raw) };
     }
   };
+  return { ruta, dosar };
 }
