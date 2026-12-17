@@ -40,7 +40,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .view-only :is([data-go="register"], .divider, .profile-actions, [data-apply], [data-send], [data-discard], [data-upload], [data-replace], [data-delete]) { display: none !important; }
-.view-only .demo-accounts p { display: none; }
+.view-only :is(.demo-accounts p, .modifica) { display: none !important; }
 .view-only #profile-summary .profile-actions { display: flex !important; }
 .view-only-note { position: relative; z-index: 1; margin: 0 0 16px; padding: 10px 14px; font-size: 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); }
 body:not(.view-only) .view-only-note { display: none; }
@@ -336,6 +336,8 @@ a.link-button { display: inline-flex; align-items: center; text-decoration: none
 .list-item p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
 .list-item .missing-list { color: var(--text); font-size: 13px; }
 .search-wrap { margin-bottom: 14px; }
+.staff-form { margin: 0 0 20px; }
+.staff-form h2 { margin: 0 0 12px; font-size: 16px; }
 .card .input-wrap { background: var(--field); }
 .profile-card .input-wrap input { color: var(--text); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -584,7 +586,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
         <div id="applications-list"></div>
       </div>
     </div>
-    <p class="muted account-info" id="c-info" hidden></p>
+    <div id="staff-panel" hidden>
+      <nav class="tabs" id="staff-tabs" aria-label="Secțiuni"></nav>
+      <div id="staff-content"></div>
+    </div>
     <button type="button" class="button-secondary" id="logout" style="margin-top:20px">Ieșire din cont</button>
     <div class="bottom-wave" aria-hidden="true"></div>
   </section>
@@ -646,11 +651,6 @@ function clearAuthForm(form) {
 }
 
 const ROLURI = { candidate: 'Candidat', operator: 'Operator', admin: 'Administrator' };
-const INFO = {
-  candidate: 'Aici vei completa profilul și dosarul.',
-  operator: 'Panoul operatorului este în dezvoltare.',
-  admin: 'Panoul de administrare este în dezvoltare.',
-};
 
 // intreaba serverul daca suntem logati si arata pagina potrivita rolului
 function viewOnly(da) {
@@ -680,13 +680,10 @@ async function start() {
     showTab('dosar');
     if (body.rol !== 'candidate') {
       $('#candidate-profile').hidden = true;
-      $('#c-info').hidden = false;
-      $('#c-info').textContent = INFO[body.rol] || '';
-      [$('#account-title').textContent, $('#v-cont .intro p').textContent] = ['Contul meu', ''];
-      return;
+      return startStaff(body.rol);
     }
     $('#candidate-profile').hidden = false;
-    $('#c-info').hidden = true;
+    $('#staff-panel').hidden = true;
     const profile = await api('GET', '/api/profile');
     if (profile.status === 401) {
       clearAuthForm($('#v-login'));
@@ -1014,6 +1011,7 @@ $('#documents-message').onclick = (e) => {
 $('#profile-edit-documents').onclick = () => showProfileStep(3);
 
 // ---------- ADMITERE-91: programe si candidaturi ----------
+const statusClasa = (s) => ({ 'Ciornă': 'review', 'În verificare': 'review', 'Completări cerute': 'missing', 'Respinsă': 'rejected' }[s] ?? 'ok');
 let programs = [];
 let cycle = '';
 
@@ -1081,13 +1079,17 @@ async function loadApplications() {
       <div>
         <h2>${esc(a.denumire)} (${esc(a.ciclu)})</h2>
         <p>${esc(a.universitate)}</p>
-        <p><span class="badge ${ciorna ? 'review' : 'ok'}">${esc(a.status)}</span>
+        <p><span class="badge ${statusClasa(a.status)}">${esc(a.status)}</span>
           ${a.trimisaLa ? 'pe ' + dataOra(a.trimisaLa) : a.termen ? 'înscriere până la ' + ziua(a.termen) : ''}</p>
+        ${a.motiv ? `<p>Mesajul facultății: ${esc(a.motiv)}</p>` : ''}
         ${a.deCompletat.length ? `<p>Mai ai de completat:</p><ul class="missing-list">${a.deCompletat.map((x) => `<li><button type="button" data-go-step="${x.pas}">${esc(x.text)}</button></li>`).join('')}</ul>` : ''}
       </div>
       ${ciorna ? `<span class="doc-actions">
         ${!a.deschis ? '<span class="badge missing">Înscriere încheiată</span>' : a.deCompletat.length ? '' : `<button type="button" class="link-button primary" data-send="${a.id}" data-name="${esc(a.denumire)}">Trimite candidatura</button>`}
         <button type="button" class="link-button danger" data-discard="${a.id}">Șterge ciorna</button>
+      </span>` : a.status === 'Completări cerute' ? `<span class="doc-actions">
+        <button type="button" class="link-button" data-go-step="3">Documente</button>
+        ${a.deCompletat.length ? '' : `<button type="button" class="link-button primary" data-send="${a.id}" data-name="${esc(a.denumire)}">Trimite din nou</button>`}
       </span>` : ''}
     </article>`;
   }).join('') || '<p class="doc-intro">Nu ai nicio candidatură. Alege un program din fila Programe.</p>';
@@ -1111,6 +1113,186 @@ $('#applications-list').onclick = async (e) => {
   const profile = await api('GET', '/api/profile');
   if (profile.status === 200) fillProfile(profile.body);
 };
+
+// ---------- ADMITERE-92: operator si administrator ----------
+const PANOURI = {
+  operator: { dosare: ['Dosare', showDosare], programe: ['Programe', showStaffPrograms] },
+  admin: { conturi: ['Conturi', showConturi], programe: ['Programe', showStaffPrograms], reguli: ['Documente cerute', showReguli], jurnal: ['Jurnal', showJurnal] },
+};
+let staffRol = '';
+let staffPrograms = [];
+const continut = (html) => { $('#staff-content').innerHTML = html; };
+
+function startStaff(rol) {
+  staffRol = rol;
+  $('#staff-panel').hidden = false;
+  $('#v-cont .intro p').textContent = rol === 'admin' ? 'Conturi, programe și reguli. Dosarele candidaților nu se văd de aici.' : 'Dosarele trimise la facultatea ta.';
+  $('#staff-tabs').innerHTML = Object.entries(PANOURI[rol]).map(([id, [nume]]) => `<button type="button" data-staff="${id}">${nume}</button>`).join('');
+  staffTab(Object.keys(PANOURI[rol])[0]);
+}
+function staffTab(id) {
+  document.querySelectorAll('[data-staff]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.staff === id));
+  const [nume, arata] = PANOURI[staffRol][id];
+  $('#account-title').textContent = nume;
+  profileMessage('');
+  return arata();
+}
+$('#staff-tabs').onclick = (e) => { const b = e.target.closest('[data-staff]'); if (b) staffTab(b.dataset.staff); };
+
+async function citeste(path) {
+  const r = await api('GET', path);
+  return raspunsBun(r) ? r.body : null;
+}
+
+// un camp de formular; optiuni = lista pentru select
+function camp(nume, eticheta, valoare = '', { tip = 'text', optiuni, atribute = '' } = {}) {
+  const id = 's-' + nume;
+  const control = optiuni
+    ? `<select id="${id}" name="${nume}" aria-describedby="${id}-e">${optiuni.map((o) => { const [v, t] = [o].flat(); return `<option value="${esc(v)}"${String(v) === String(valoare) ? ' selected' : ''}>${esc(t ?? v)}</option>`; }).join('')}</select>`
+    : `<input id="${id}" name="${nume}" type="${tip}" value="${esc(valoare)}" aria-describedby="${id}-e" ${atribute}>`;
+  return `<div class="f"><label for="${id}">${eticheta}</label><div class="input-wrap">${control}</div><div class="err" id="${id}-e"></div></div>`;
+}
+const formular = (id, titlu, campuri, buton) => `
+  <form class="profile-form staff-form modifica" id="${id}" novalidate>
+    <h2>${esc(titlu)}</h2><div class="profile-form-grid">${campuri}</div>
+    <div class="profile-actions"><button type="button" class="button-secondary" data-inapoi>Renunță</button><button type="submit" class="submit-button"><span>${buton}</span></button></div>
+  </form>`;
+
+// trimite formularul, apoi se intoarce la lista cu mesajul primit
+function trimiteFormular(metoda, path, inapoi, date = (d) => d) {
+  const f = $('#staff-content form');
+  f.querySelector('[data-inapoi]').onclick = () => { profileMessage(''); inapoi(); };
+  f.onsubmit = (e) => { e.preventDefault(); submit(f, async (d) => {
+    const r = await api(metoda, path, date(d));
+    if (r.status === 401) return sessionExpired();
+    if (r.status >= 400) return showErrors(f, r.body);
+    await inapoi();
+    profileMessage(r.body.mesaj, 'ok');
+  }); };
+  f.querySelector('input, select')?.focus();
+}
+
+async function showDosare() {
+  const r = await citeste('/api/operator/applications');
+  if (!r) return;
+  continut(`<p class="doc-intro">${esc(r.facultate ? r.universitate + ' · ' + r.facultate : 'Contul nu are încă o facultate.')}</p>` + (r.dosare.map((d) => `
+    <article class="list-item"><div>
+      <h2>${esc(d.candidat)}</h2><p>${esc(d.program)} (${esc(d.ciclu)}) · dosar ${esc(d.nr)}</p>
+      <p><span class="badge ${statusClasa(d.status)}">${esc(d.status)}</span> trimis pe ${dataOra(d.trimisaLa)}</p>
+    </div><button type="button" class="link-button primary" data-dosar="${d.id}">Deschide</button></article>`).join('') || '<p class="doc-intro">Niciun dosar trimis.</p>'));
+}
+
+const ACTIUNI = { 'În verificare': 'Începe verificarea', 'Completări cerute': 'Cere completări', 'Validată': 'Validează dosarul', 'Respinsă': 'Respinge dosarul' };
+async function showDosar(id) {
+  const d = await citeste('/api/operator/applications/' + id);
+  if (!d) return;
+  const c = d.date;
+  continut(`
+    <p><button type="button" class="link-button" data-inapoi-dosare>Înapoi la dosare</button></p>
+    <article class="list-item"><div>
+      <h2>${esc(d.candidat)}</h2><p>${esc(d.program)} (${esc(d.ciclu)}) · ${esc(d.an)} · dosar ${esc(d.nr)}</p>
+      <p><span class="badge ${statusClasa(d.status)}">${esc(d.status)}</span> trimis pe ${dataOra(d.trimisaLa)}</p>${d.motiv ? `<p>Mesaj către candidat: ${esc(d.motiv)}</p>` : ''}
+    </div></article>
+    <div class="summary-grid">${[['E-mail', c.email], ['Telefon', c.telefon], ['Data nașterii', c.nastere], ['Cetățenie', c.cetatenie], ['Țara studiilor', c.tara], ['Liceu / colegiu', c.liceu],
+      ['Anul absolvirii', c.absolvire], ['Profil', c.profil], ['Bacalaureat', c.bac], ['Media generală', c.medie], ['Studii în străinătate', c.strainatate ? 'Da' : 'Nu']].map(([k, v]) => profileSummaryItem(k, v)).join('')}</div>
+    <h2 class="doc-intro">Documente trimise</h2>
+    ${d.documente.map((x) => `<article class="list-item"><div><h2>${esc(x.tip)}</h2><p>${esc(x.nume)}${x.versiune > 1 ? ' · versiunea ' + x.versiune : ''}</p></div>
+      <a class="link-button" href="/api/operator/documents/${x.id}" target="_blank" rel="noopener">Vezi</a></article>`).join('')}
+    ${d.urmatoare.length ? `<form class="profile-form staff-form modifica" novalidate>
+      ${d.urmatoare.includes('Respinsă') ? camp('motiv', 'Mesaj către candidat (la completări sau respingere)', '', { atribute: 'maxlength="500"' }) : ''}
+      <div class="doc-actions">${d.urmatoare.map((s) => `<button type="button" class="link-button ${s === 'Respinsă' ? 'danger' : 'primary'}" data-status="${s}">${ACTIUNI[s]}</button>`).join('')}</div>
+    </form>` : ''}`);
+  const f = $('#staff-content form');
+  if (!f) return;
+  f.onsubmit = (e) => e.preventDefault();
+  f.querySelectorAll('[data-status]').forEach((b) => { b.onclick = async () => {
+    b.disabled = true;
+    const r = await api('POST', `/api/operator/applications/${id}/status`, { status: b.dataset.status, motiv: f.elements.motiv?.value ?? '' });
+    b.disabled = false;
+    if (r.status === 401) return sessionExpired();
+    if (r.status >= 400) return showErrors(f, r.body);
+    await showDosar(id);
+    profileMessage(r.body.mesaj, 'ok');
+  }; });
+}
+
+async function showStaffPrograms() {
+  const r = await citeste('/api/staff/programs');
+  if (!r) return;
+  staffPrograms = r.programe;
+  continut((staffRol === 'admin' ? '<p class="modifica"><button type="button" class="link-button primary" data-program="">Adaugă program</button></p>' : '') + (staffPrograms.map((p) => `
+    <article class="list-item"><div>
+      <h2>${esc(p.denumire)} (${esc(p.ciclu)})</h2><p>${esc(p.universitate)}<br>${esc(p.facultate)}</p>
+      <p><span class="badge ${p.stare === 'Activ' ? 'ok' : 'missing'}">${esc(p.stare)}</span> ${p.termen ? 'înscriere până la ' + ziua(p.termen) : 'fără termen'} · dosare trimise: ${p.dosare}</p>
+    </div><button type="button" class="link-button modifica" data-program="${esc(p.cod)}">Modifică</button></article>`).join('') || '<p class="doc-intro">Niciun program.</p>'));
+}
+function editProgram(cod) {
+  const p = staffPrograms.find((x) => x.cod === cod) ?? { durata: 3, forma: 'Învățământ cu frecvență', limba: 'Română', finantare: 'Buget / Taxă', an: '2026-2027' };
+  const comune = camp('termen', 'Termen de înscriere (gol = fără)', p.termen ?? '', { tip: 'date' }) + camp('stare', 'Stare', p.stare, { optiuni: ['Activ', 'Inactiv'] });
+  continut(formular('program-form', cod ? p.denumire : 'Program nou', staffRol !== 'admin' ? comune :
+    (cod ? '' : camp('cod', 'Cod', '', { atribute: 'placeholder="PRG-AUR-002"' })) + camp('denumire', 'Denumire', p.denumire) + camp('universitate', 'Universitate', p.universitate) + camp('facultate', 'Facultate', p.facultate) +
+    camp('oras', 'Oraș', p.oras) + camp('domeniu', 'Domeniu', p.domeniu) + camp('ciclu', 'Ciclu', p.ciclu, { optiuni: ['Licență', 'Master', 'Doctorat'] }) + camp('durata', 'Durata (ani)', p.durata, { tip: 'number', atribute: 'min="1" max="6"' }) +
+    camp('forma', 'Forma de învățământ', p.forma) + camp('limba', 'Limba', p.limba) + camp('finantare', 'Finanțare', p.finantare) + camp('an', 'An universitar', p.an) + comune, 'Salvează'));
+  trimiteFormular(cod ? 'PUT' : 'POST', '/api/staff/programs' + (cod ? '/' + cod : ''), showStaffPrograms);
+}
+
+async function showConturi() {
+  const r = await citeste('/api/admin/users');
+  if (!r) return;
+  continut('<p class="modifica"><button type="button" class="link-button primary" data-cont-nou>Adaugă cont</button></p>' + r.conturi.map((c) => `
+    <article class="list-item"><div>
+      <h2>${esc(c.email)}</h2><p>${esc(ROLURI[c.rol])}${c.facultate ? ' · ' + esc(c.universitate) + ', ' + esc(c.facultate) : ''}</p>
+      <p><span class="badge ${c.activ ? 'ok' : 'missing'}">${c.activ ? 'Activ' : 'Dezactivat'}</span> creat pe ${dataOra(c.creatLa)}</p>
+    </div>${c.eu ? '' : `<button type="button" class="link-button modifica${c.activ ? ' danger' : ''}" data-cont="${c.id}" data-activ="${!c.activ}" data-nume="${esc(c.email)}">${c.activ ? 'Dezactivează' : 'Activează'}</button>`}</article>`).join(''));
+}
+async function contNou() {
+  const r = await citeste('/api/staff/programs');
+  if (!r) return;
+  const facultati = [...new Map(r.programe.map((p) => [p.universitate + '|' + p.facultate, p.universitate + ' · ' + p.facultate]))];
+  continut(formular('cont-form', 'Cont nou pentru personal', camp('email', 'E-mail', '', { tip: 'email' }) + camp('parola', 'Parolă inițială', '', { tip: 'password', atribute: 'autocomplete="new-password"' }) +
+    camp('rol', 'Rol', 'operator', { optiuni: [['operator', 'Operator'], ['admin', 'Administrator']] }) + camp('facultate', 'Facultatea operatorului', '', { optiuni: [['', 'Selectează'], ...facultati] }), 'Creează contul'));
+  trimiteFormular('POST', '/api/admin/users', showConturi, (d) => { const [universitate = '', facultate = ''] = d.facultate.split('|'); return { ...d, universitate, facultate }; });
+}
+
+const CERINTE = { obligatoriu: 'Obligatoriu', conditionat: 'În anumite situații', optional: 'Opțional' };
+let reguli = [];
+async function showReguli() {
+  const r = await citeste('/api/admin/document-types');
+  if (!r) return;
+  reguli = r.tipuri;
+  continut(reguli.map((t) => `
+    <article class="list-item"><div><h2>${esc(t.denumire)}</h2>
+      <p><span class="badge ${t.activ ? 'ok' : 'missing'}">${t.activ ? 'Activ' : 'Inactiv'}</span> ${CERINTE[t.cerinta]} · maximum ${t.maxMb} MB</p>
+    </div><button type="button" class="link-button modifica" data-regula="${esc(t.cod)}">Modifică</button></article>`).join(''));
+}
+function editRegula(cod) {
+  const t = reguli.find((x) => x.cod === cod);
+  continut(formular('regula-form', t.denumire, camp('cerinta', 'Cerință', t.cerinta, { optiuni: Object.entries(CERINTE) }) + camp('maxMb', 'Mărime maximă (MB)', t.maxMb, { tip: 'number', atribute: 'min="1" max="10"' }) +
+    camp('activ', 'Stare', t.activ, { optiuni: [['true', 'Activ'], ['false', 'Inactiv']] }), 'Salvează'));
+  trimiteFormular('PUT', '/api/admin/document-types/' + cod, showReguli, (d) => ({ ...d, activ: d.activ === 'true' }));
+}
+
+async function showJurnal() {
+  const r = await citeste('/api/admin/audit');
+  if (!r) return;
+  continut(r.jurnal.map((j) => `<article class="list-item"><div><h2>${esc(j.actiune)}</h2><p>${esc(j.tinta)}</p><p>${dataOra(j.la)} · ${esc(j.cine)}</p></div></article>`).join('') || '<p class="doc-intro">Nicio acțiune încă.</p>');
+}
+
+$('#staff-content').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.dosar) return showDosar(d.dosar);
+  if ('inapoiDosare' in d) return staffTab('dosare');
+  if ('program' in d) return editProgram(d.program);
+  if ('contNou' in d) return contNou();
+  if (d.regula) return editRegula(d.regula);
+  if (!d.cont || (d.activ === 'false' && !confirm(`Dezactivezi contul ${d.nume}? Nu se va mai putea autentifica.`))) return;
+  const r = await api('PUT', '/api/admin/users/' + d.cont, { activ: d.activ === 'true' });
+  if (!raspunsBun(r)) return;
+  await showConturi();
+  profileMessage(r.body.mesaj, 'ok');
+});
 
 // dupa creare mergem la login cu e-mailul deja scris
 $('#v-register').onsubmit = (e) => { e.preventDefault(); submit(e.target, async (d) => {
