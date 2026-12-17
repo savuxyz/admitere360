@@ -994,6 +994,103 @@ $('#documents-message').onclick = (e) => {
 };
 $('#profile-edit-documents').onclick = () => showProfileStep(3);
 
+// ---------- ADMITERE-91: programe si candidaturi ----------
+let programs = [];
+let cycle = '';
+
+// false = raspunsul a fost o eroare, deja afisata
+function raspunsBun(r) {
+  if (r.status === 401) { sessionExpired(); return false; }
+  if (r.status >= 400) { profileMessage(r.body.eroare || 'Serverul nu răspunde. Încearcă din nou.'); return false; }
+  return true;
+}
+const ziua = (iso) => iso.split('-').reverse().join('.');
+
+async function loadPrograms() {
+  const r = await api('GET', '/api/programs');
+  if (!raspunsBun(r)) return;
+  programs = r.body.programe;
+  renderPrograms();
+}
+
+const faraDiacritice = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function renderPrograms() {
+  const cauta = faraDiacritice($('#program-search').value.trim());
+  const gasite = programs.filter((p) => (!cycle || p.ciclu === cycle) &&
+    faraDiacritice([p.universitate, p.facultate, p.denumire, p.oras].join(' ')).includes(cauta));
+  $('#programs-list').innerHTML = gasite.map((p) => `
+    <article class="list-item">
+      <div>
+        <h2>${esc(p.denumire)} (${esc(p.ciclu)})</h2>
+        <p>${esc(p.universitate)}<br>${esc(p.facultate)}</p>
+        <p>${esc(p.oras)} · ${p.durata} ani · ${esc(p.limba)} · ${esc(p.finantare)}${p.termen ? ' · înscriere până la ' + ziua(p.termen) : ''}</p>
+      </div>
+      ${p.aplicat ? '<span class="badge ok">✓ Ai aplicat</span>' : p.deschis
+        ? `<button type="button" class="link-button primary" data-apply="${esc(p.cod)}" aria-label="Aplică la ${esc(p.denumire)}, ${esc(p.universitate)}">Aplică</button>`
+        : '<span class="badge missing">Înscriere încheiată</span>'}
+    </article>`).join('') || '<p class="doc-intro">Niciun program găsit.</p>';
+}
+$('#program-search').oninput = renderPrograms;
+document.querySelectorAll('[data-cycle]').forEach((b) => {
+  b.onclick = () => {
+    cycle = b.dataset.cycle;
+    document.querySelectorAll('[data-cycle]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    renderPrograms();
+  };
+});
+
+$('#programs-list').onclick = async (e) => {
+  const b = e.target.closest('[data-apply]');
+  if (!b) return;
+  b.disabled = true;
+  const r = await api('POST', '/api/applications', { program: b.dataset.apply });
+  b.disabled = false;
+  if (!raspunsBun(r)) return;
+  showTab('candidaturi');
+  profileMessage('Candidatura a fost salvată ca ciornă. O poți trimite când dosarul este complet.', 'ok');
+};
+
+async function loadApplications() {
+  const r = await api('GET', '/api/applications');
+  if (!raspunsBun(r)) return;
+  $('#applications-list').innerHTML = r.body.candidaturi.map((a) => {
+    const ciorna = a.status === 'Ciornă';
+    return `
+    <article class="list-item">
+      <div>
+        <h2>${esc(a.denumire)} (${esc(a.ciclu)})</h2>
+        <p>${esc(a.universitate)}</p>
+        <p><span class="badge ${ciorna ? 'review' : 'ok'}">${esc(a.status)}</span>
+          ${a.trimisaLa ? 'pe ' + dataOra(a.trimisaLa) : a.termen ? 'înscriere până la ' + ziua(a.termen) : ''}</p>
+        ${a.deCompletat.length ? `<p>Mai ai de completat:</p><ul class="missing-list">${a.deCompletat.map((x) => `<li><button type="button" data-go-step="${x.pas}">${esc(x.text)}</button></li>`).join('')}</ul>` : ''}
+      </div>
+      ${ciorna ? `<span class="doc-actions">
+        ${!a.deschis ? '<span class="badge missing">Înscriere încheiată</span>' : a.deCompletat.length ? '' : `<button type="button" class="link-button primary" data-send="${a.id}" data-name="${esc(a.denumire)}">Trimite candidatura</button>`}
+        <button type="button" class="link-button danger" data-discard="${a.id}">Șterge ciorna</button>
+      </span>` : ''}
+    </article>`;
+  }).join('') || '<p class="doc-intro">Nu ai nicio candidatură. Alege un program din fila Programe.</p>';
+}
+
+$('#applications-list').onclick = async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.goStep) { showTab('dosar'); return showProfileStep(Number(b.dataset.goStep)); }
+  const trimite = b.dataset.send;
+  if (trimite && !confirm(`Trimiți candidatura la „${b.dataset.name}”? După trimitere, profilul nu mai poate fi modificat.`)) return;
+  b.disabled = true;
+  const r = trimite
+    ? await api('POST', `/api/applications/${trimite}/trimite`, {})
+    : await api('DELETE', '/api/applications/' + b.dataset.discard, {});
+  b.disabled = false;
+  if (!raspunsBun(r)) return;
+  await loadApplications();
+  profileMessage(trimite ? r.body.mesaj : 'Ciorna a fost ștearsă.', 'ok');
+  if (!trimite) return;
+  const profile = await api('GET', '/api/profile');
+  if (profile.status === 200) fillProfile(profile.body);
+};
+
 // dupa creare mergem la login cu e-mailul deja scris
 $('#v-register').onsubmit = (e) => { e.preventDefault(); submit(e.target, async (d) => {
   const r = await api('POST', '/api/register', d);
