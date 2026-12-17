@@ -451,6 +451,17 @@ test('ADMITERE-87: verificarea dosarului cere documentele obligatorii', async ()
   assert.equal((await as(sid, 'GET', '/api/profile')).body.complet, false);
 });
 
+test('ADMITERE-87: dupa modificarea profilului dosarul trebuie verificat din nou', async () => {
+  const sid = await candidatCuStudii('doc.reverificare@exemplu.demo');
+  for (const tip of ['identity_card', 'high_school_diploma', 'transcript']) await upload(sid, tip, PDF);
+  assert.equal((await as(sid, 'POST', '/api/documents/verifica', {})).status, 200);
+  await as(sid, 'PUT', '/api/profile/studii', { studyCountry: 'MD', highSchool: 'Liceul Exemplu', graduationYear: 2025, track: 'Filologie', bacStatus: 'Promovat', bacAverage: '9,00', studiedAbroad: true, continua: true });
+  assert.equal((await as(sid, 'GET', '/api/profile')).body.complet, false);
+  await as(sid, 'PUT', '/api/profile/date-personale', { lastName: '', continua: false });
+  const r = await as(sid, 'POST', '/api/documents/verifica', {});
+  assert.deepEqual(r.body.deCompletat.map((x) => x.pas), [1, 3]);
+});
+
 test('ADMITERE-87: cu studii in strainatate se cere si actul de recunoastere', async () => {
   const sid = await candidatCuStudii('doc.strainatate@exemplu.demo');
   await as(sid, 'PUT', '/api/profile/studii', { studyCountry: 'MD', highSchool: 'Liceul Exemplu', graduationYear: 2025, track: 'Filologie', bacStatus: 'Promovat', bacAverage: '9,00', studiedAbroad: true, continua: true });
