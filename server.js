@@ -6,6 +6,7 @@ import { createPool, getProfileByUserId } from './src/db/postgres.js';
 import { ProfilCandidat } from './src/models/ProfilCandidat.js';
 import { Educatie } from './src/models/Educatie.js';
 import { documentRoutes } from './src/documents.js';
+import { applicationRoutes } from './src/applications.js';
 
 const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
 const SCHEMA = ['001_initial_schema.sql', '002_documents.sql', '003_applications.sql']
@@ -210,6 +211,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
   };
 
   const { ruta: documente, dosar } = documentRoutes({ db, send, candidat, pasiIncompleti, dir: documentsDir });
+  const candidaturi = applicationRoutes({ db, send, candidat, dosar });
 
   const routes = {
     'GET /api/profile': async (req, res) => {
@@ -315,7 +317,7 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...NO_CACHE });
       return res.end(INDEX);
     }
-    const doc = documente(req.method, path);
+    const doc = documente(req.method, path) ?? candidaturi(req.method, path);
     const handler = doc?.handler ?? routes[`${req.method} ${path}`];
     if (!handler) return send(res, 404, { eroare: 'Pagina nu există.' });
     try {
