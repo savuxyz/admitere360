@@ -1,6 +1,7 @@
 // ADMITERE-92/93 | Operatorul (personalul facultatii) si administratorul.
 // Cine ce are voie: matricea din ADMITERE-53. Administratorul nu are nicio ruta spre profiluri, dosare sau documente.
 import { tranzactie } from './db/postgres.js';
+import { MAX_MB } from './documents.js';
 import { ID, rutare } from './rute.js';
 
 // din ce status in ce status poate trece operatorul un dosar
@@ -12,7 +13,6 @@ const CU_MOTIV = ['Completări cerute', 'Respinsă'];
 const CICLURI = ['Licență', 'Master', 'Doctorat'];
 const STARI = ['Activ', 'Inactiv'];
 const CERINTE = ['obligatoriu', 'conditionat', 'optional'];
-const MAX_MB = 10;
 
 const str = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const dataCorecta = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);

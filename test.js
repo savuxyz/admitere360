@@ -5,7 +5,7 @@ import http from 'node:http';
 import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openDb, createApp } from './server.js';
+import { openDb, createApp, AURORA } from './server.js';
 
 const URL_TEST = process.env.TEST_DATABASE_URL;
 // testele sterg tot din baza, deci refuzam orice baza care nu e clar de test (ex. cea de pe VPS)
@@ -14,6 +14,7 @@ if (!URL_TEST || !/test/i.test(new URL(URL_TEST).pathname)) {
 }
 const fresh = await openDb(URL_TEST);
 await fresh.query('TRUNCATE users CASCADE');
+await fresh.query("DELETE FROM programs WHERE code LIKE 'PRG-AUR%'");
 await fresh.end();
 const db = await openDb(URL_TEST);
 const row = async (sql, params) => (await db.query(sql, params)).rows[0];
@@ -623,4 +624,151 @@ test('ADMITERE-75: in modul doar vizualizare merge login-ul, dar nu se modifica 
       assert.equal((await cere(m, path, sid)).status, 403, `${m} ${path}`);
     assert.equal((await cere('POST', '/api/logout', sid)).status, 200);
   } finally { demo.close(); }
+});
+
+// ---------- ADMITERE-92/93: operator si administrator ----------
+const intra = async (email, parola = 'demo1234') => (await as(null, 'POST', '/api/login', { email, parola })).sid;
+const aurora = (extra) => ({
+  universitate: AURORA[0], facultate: AURORA[1], oras: 'Cluj-Napoca', domeniu: 'Informatică', denumire: 'Informatică', ciclu: 'Licență', durata: 3,
+  forma: 'Învățământ cu frecvență', limba: 'Română', finantare: 'Buget / Taxă', an: '2026-2027', termen: '', stare: 'Activ', ...extra,
+});
+async function dosarAurora(email) {
+  await as(await intra('admin@aurora.demo'), 'POST', '/api/staff/programs', aurora({ cod: 'PRG-AUR-001' }));
+  const sid = await candidatCuDosar(email);
+  const id = await aplica(sid, 'PRG-AUR-001');
+  assert.equal((await trimite(sid, id)).status, 200);
+  return { sid, id };
+}
+const status = (sid, id, nou, motiv) => as(sid, 'POST', `/api/operator/applications/${id}/status`, { status: nou, motiv });
+
+test('ADMITERE-92: fiecare rol ajunge doar la rutele lui', async () => {
+  const candidat = await candidatCuStudii('rol.candidat@exemplu.demo');
+  const operator = await intra('operator@aurora.demo');
+  const admin = await intra('admin@aurora.demo');
+  const id = '00000000-0000-4000-8000-000000000000';
+  const rute = [
+    ['GET', '/api/operator/applications', [operator]], ['GET', `/api/operator/applications/${id}`, [operator]],
+    ['POST', `/api/operator/applications/${id}/status`, [operator]], ['GET', `/api/operator/documents/${id}`, [operator]],
+    ['GET', '/api/staff/programs', [operator, admin]], ['PUT', '/api/staff/programs/NU-EXISTA', [operator, admin]], ['POST', '/api/staff/programs', [admin]],
+    ['GET', '/api/admin/users', [admin]], ['POST', '/api/admin/users', [admin]], ['PUT', `/api/admin/users/${id}`, [admin]],
+    ['GET', '/api/admin/document-types', [admin]], ['PUT', '/api/admin/document-types/cv', [admin]], ['GET', '/api/admin/audit', [admin]],
+    ['GET', '/api/profile', [candidat]], ['GET', '/api/documents', [candidat]], ['GET', '/api/applications', [candidat]], ['GET', `/api/documents/${id}/fisier`, [candidat]],
+  ];
+  for (const [m, path, permis] of rute) {
+    const body = m === 'GET' ? undefined : {};
+    assert.equal((await as(null, m, path, body)).status, 401, `${m} ${path} fara login`);
+    for (const sid of [candidat, operator, admin]) {
+      const r = await as(sid, m, path, body);
+      assert.equal(r.status === 403, !permis.includes(sid), `${m} ${path}: ${r.status}`);
+    }
+  }
+});
+
+test('ADMITERE-92: operatorul vede doar dosarele trimise la facultatea lui', async () => {
+  const { sid, id } = await dosarAurora('op.dosar@exemplu.demo');
+  const laUaic = await aplica(sid, 'PRG-UAIC-001');
+  await trimite(sid, laUaic);
+  const operator = await intra('operator@aurora.demo');
+  const ciorna = await aplica(await candidatCuDosar('op.ciorna@exemplu.demo'), 'PRG-AUR-001');
+  const { dosare } = (await as(operator, 'GET', '/api/operator/applications')).body;
+  assert.ok(dosare.some((d) => d.id === id));
+  assert.equal(dosare.some((d) => d.id === laUaic || d.id === ciorna), false);
+  const d = await as(operator, 'GET', `/api/operator/applications/${id}`);
+  assert.equal(d.body.candidat, 'Pop Ana');
+  assert.equal(d.body.documente.length, 3);
+  assert.equal((await fetch(`${base}/api/operator/documents/${d.body.documente[0].id}`, { headers: { Cookie: operator } })).status, 200);
+  for (const alt of [laUaic, ciorna]) {
+    assert.equal((await as(operator, 'GET', `/api/operator/applications/${alt}`)).status, 404);
+    assert.equal((await status(operator, alt, 'În verificare')).status, 404);
+  }
+  // un document din biblioteca, netrimis la facultate
+  await upload(sid, 'cv', PDF, 'cv.pdf');
+  const cv = await row("SELECT d.current_version_id AS id FROM documents d JOIN users u ON u.id = d.owner_id WHERE u.email = $1 AND d.document_type_code = 'cv'", ['op.dosar@exemplu.demo']);
+  assert.equal((await as(operator, 'GET', `/api/operator/documents/${cv.id}`)).status, 404);
+});
+
+test('ADMITERE-92: un operator fara facultate nu vede nimic', async () => {
+  await dosarAurora('op.fara@exemplu.demo');
+  await call('POST', '/api/register', cont('op.nou@exemplu.demo'));
+  await db.query("UPDATE users SET role = 'operator' WHERE email = 'op.nou@exemplu.demo'");
+  const sid = await intra('op.nou@exemplu.demo', 'parola123');
+  assert.deepEqual((await as(sid, 'GET', '/api/operator/applications')).body.dosare, []);
+  assert.deepEqual((await as(sid, 'GET', '/api/staff/programs')).body.programe, []);
+});
+
+test('ADMITERE-93: completari cerute, document inlocuit, trimis din nou, validat', async () => {
+  const { sid, id } = await dosarAurora('op.flux@exemplu.demo');
+  const operator = await intra('operator@aurora.demo');
+  assert.equal((await status(operator, id, 'Validată')).status, 409);
+  assert.equal((await status(operator, id, 'În verificare')).status, 200);
+  assert.equal((await trimite(sid, id)).status, 409);
+  const faraMotiv = await status(operator, id, 'Completări cerute');
+  assert.equal(faraMotiv.status, 400);
+  assert.ok(faraMotiv.body.erori.motiv);
+  assert.equal((await status(operator, id, 'Completări cerute', 'Foaia matricolă nu se citește.')).status, 200);
+  const a = (await as(sid, 'GET', '/api/applications')).body.candidaturi[0];
+  assert.equal(a.motiv, 'Foaia matricolă nu se citește.');
+  // profilul ramane blocat, doar documentele se schimba
+  assert.equal((await as(sid, 'PUT', '/api/profile/studii', {})).status, 409);
+  const doc = (await as(sid, 'GET', '/api/documents')).body.documente.find((d) => d.tip === 'transcript');
+  await upload(sid, 'transcript', PNG, 'clar.png', doc.id);
+  await db.query("UPDATE programs SET application_deadline = CURRENT_DATE - 1 WHERE code = 'PRG-AUR-001'");
+  assert.equal((await trimite(sid, id)).status, 200);
+  await db.query("UPDATE programs SET application_deadline = NULL WHERE code = 'PRG-AUR-001'");
+  const d = (await as(operator, 'GET', `/api/operator/applications/${id}`)).body;
+  assert.equal(d.status, 'Trimisă');
+  assert.equal(d.motiv, null);
+  assert.deepEqual(d.documente.filter((x) => x.nume === 'clar.png').map((x) => x.versiune), [2]);
+  await status(operator, id, 'În verificare');
+  const [r1, r2] = await Promise.all([status(operator, id, 'Validată'), status(operator, id, 'Respinsă', 'Motiv')]);
+  assert.deepEqual([r1.status, r2.status].sort(), [200, 409]);
+});
+
+test('ADMITERE-92: operatorul schimba doar termenul si starea programelor lui', async () => {
+  await dosarAurora('op.program@exemplu.demo');
+  const operator = await intra('operator@aurora.demo');
+  assert.deepEqual([...new Set((await as(operator, 'GET', '/api/staff/programs')).body.programe.map((p) => p.universitate))], [AURORA[0]]);
+  assert.equal((await as(operator, 'PUT', '/api/staff/programs/PRG-AUR-001', { termen: '2099-07-15', stare: 'Activ', denumire: 'Alt nume' })).status, 200);
+  const p = await row("SELECT name, application_deadline::text AS termen FROM programs WHERE code = 'PRG-AUR-001'");
+  assert.deepEqual(p, { name: 'Informatică', termen: '2099-07-15' });
+  assert.equal((await as(operator, 'PUT', '/api/staff/programs/PRG-UAIC-001', { termen: '2099-07-15', stare: 'Activ' })).status, 404);
+  assert.ok((await as(operator, 'PUT', '/api/staff/programs/PRG-AUR-001', { termen: '2026-02-31', stare: 'Activ' })).body.erori.termen);
+  await as(operator, 'PUT', '/api/staff/programs/PRG-AUR-001', { termen: '', stare: 'Activ' });
+});
+
+test('ADMITERE-92: administratorul face conturi si le dezactiveaza', async () => {
+  const admin = await intra('admin@aurora.demo');
+  const nou = { email: 'secretar@aurora.demo', parola: 'parola123', rol: 'operator', universitate: AURORA[0], facultate: AURORA[1] };
+  await as(admin, 'POST', '/api/staff/programs', aurora({ cod: 'PRG-AUR-001' }));
+  assert.equal((await as(admin, 'POST', '/api/admin/users', { ...nou, rol: 'candidate' })).status, 400);
+  assert.ok((await as(admin, 'POST', '/api/admin/users', { ...nou, facultate: 'Nu există' })).body.erori.facultate);
+  assert.equal((await as(admin, 'POST', '/api/admin/users', nou)).status, 201);
+  assert.ok((await as(admin, 'POST', '/api/admin/users', nou)).body.erori.email);
+  const secretar = await intra(nou.email, nou.parola);
+  assert.equal((await as(secretar, 'GET', '/api/operator/applications')).status, 200);
+  const { conturi } = (await as(admin, 'GET', '/api/admin/users')).body;
+  assert.equal(JSON.stringify(conturi).includes('scrypt'), false);
+  const id = (email) => conturi.find((c) => c.email === email).id;
+  assert.equal((await as(admin, 'PUT', `/api/admin/users/${id('admin@aurora.demo')}`, { activ: false })).status, 409);
+  assert.equal((await as(admin, 'PUT', `/api/admin/users/${id(nou.email)}`, { activ: false })).status, 200);
+  assert.equal((await as(secretar, 'GET', '/api/operator/applications')).status, 401);
+  assert.equal((await as(null, 'POST', '/api/login', { email: nou.email, parola: nou.parola })).status, 403);
+  assert.equal((await as(null, 'POST', '/api/login', { email: nou.email, parola: 'gresita123' })).status, 401);
+});
+
+test('ADMITERE-92: regula schimbata de administrator se aplica imediat si apare in jurnal', async () => {
+  const admin = await intra('admin@aurora.demo');
+  const sid = await candidatCuStudii('op.regula@exemplu.demo');
+  const regula = (cerinta, maxMb) => as(admin, 'PUT', '/api/admin/document-types/cv', { cerinta, maxMb, activ: true });
+  assert.equal((await regula('obligatoriu', 11)).status, 400);
+  assert.equal((await regula('obligatoriu', 1)).status, 200);
+  try {
+    assert.ok((await as(sid, 'GET', '/api/documents')).body.lipsa.some((l) => l.tip === 'cv'));
+    const mare = await upload(sid, 'cv', Buffer.concat([PDF, Buffer.alloc(1024 * 1024 + 1)]), 'mare.pdf');
+    assert.equal(mare.status, 413);
+    assert.equal(mare.body.eroare, 'Fișierul depășește 1 MB.');
+  } finally { await regula('optional', 10); }
+  const { jurnal } = (await as(admin, 'GET', '/api/admin/audit')).body;
+  assert.equal(jurnal[0].actiune, 'Regulă modificată');
+  assert.equal(jurnal[0].cine, 'admin@aurora.demo');
 });
