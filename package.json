@@ -10,6 +10,7 @@
     "test": "node --env-file-if-exists=.env --test",
     "db:setup": "node --env-file=.env scripts/db-setup.mjs",
     "db:seed": "node --env-file=.env scripts/db-seed.mjs",
+    "db:demo": "node --env-file-if-exists=.env scripts/date-demo.mjs",
     "test:db": "node --env-file=.env scripts/db-test.mjs"
   },
   "dependencies": {
