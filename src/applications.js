@@ -9,8 +9,10 @@ const MESAJE = {
   termen: 'Perioada de înscriere la acest program s-a încheiat.',
   schimbat: 'Dosarul s-a schimbat între timp. Verifică-l și trimite din nou.',
 };
+// la completari candidatul schimba documentele si trimite din nou (ADMITERE-93)
+const DE_TRIMIS = ['Ciornă', 'Completări cerute'];
 const DESCHIS = "p.status = 'Activ' AND (p.application_deadline IS NULL OR p.application_deadline >= CURRENT_DATE)";
-const CANDIDATURI = `SELECT a.id, a.status, a.submitted_at, p.code, p.university, p.faculty, p.name, p.cycle, p.academic_year,
+const CANDIDATURI = `SELECT a.id, a.status, a.status_note, a.submitted_at, p.code, p.university, p.faculty, p.name, p.cycle, p.academic_year,
   p.application_deadline::text AS termen, (${DESCHIS}) AS deschis
   FROM applications a JOIN programs p ON p.code = a.program_code WHERE a.candidate_id = $1`;
 
@@ -41,13 +43,13 @@ export function applicationRoutes({ db, send, candidat, dosar }) {
       const rows = await all(`${CANDIDATURI} ORDER BY p.application_deadline NULLS LAST, a.created_at`, [u.id]);
       const lipsa = {};
       for (const a of rows) {
-        if (a.status === 'Ciornă') lipsa[a.cycle] ??= (await dosar(u.id, a.cycle)).deCompletat;
+        if (DE_TRIMIS.includes(a.status)) lipsa[a.cycle] ??= (await dosar(u.id, a.cycle)).deCompletat;
       }
       send(res, 200, {
         candidaturi: rows.map((a) => ({
           id: a.id, status: a.status, trimisaLa: a.submitted_at, program: a.code, universitate: a.university, facultate: a.faculty,
           denumire: a.name, ciclu: a.cycle, an: a.academic_year, termen: a.termen, deschis: a.deschis,
-          deCompletat: a.status === 'Ciornă' ? lipsa[a.cycle] : [],
+          motiv: a.status_note, deCompletat: DE_TRIMIS.includes(a.status) ? lipsa[a.cycle] : [],
         })),
       });
     },
@@ -79,13 +81,14 @@ export function applicationRoutes({ db, send, candidat, dosar }) {
       if (!u) return;
       const a = await cere(u.id, id);
       if (!a) return send(res, 404, { eroare: MESAJE.inexistenta });
-      if (a.status !== 'Ciornă') return send(res, 409, { eroare: MESAJE.trimisa });
-      if (!a.deschis) return send(res, 409, { eroare: MESAJE.termen });
+      if (!DE_TRIMIS.includes(a.status)) return send(res, 409, { eroare: MESAJE.trimisa });
+      if (a.status === 'Ciornă' && !a.deschis) return send(res, 409, { eroare: MESAJE.termen });
       const { deCompletat, documente } = await dosar(u.id, a.cycle);
       if (deCompletat.length) return send(res, 400, { eroare: 'Mai ai de completat:', deCompletat });
       const eroare = await tranzactie(db, async (client) => {
-        const r = await client.query("UPDATE applications SET status = 'Trimisă', submitted_at = now() WHERE id = $1 AND status = 'Ciornă'", [id]);
+        const r = await client.query("UPDATE applications SET status = 'Trimisă', status_note = NULL, submitted_at = now() WHERE id = $1 AND status = $2", [id, a.status]);
         if (!r.rowCount) return MESAJE.trimisa;
+        await client.query('DELETE FROM application_documents WHERE application_id = $1', [id]);
         const d = await client.query(
           `INSERT INTO application_documents (application_id, document_version_id, requested_type)
            SELECT $1, current_version_id, document_type_code FROM documents WHERE id = ANY($2) AND owner_id = $3`,
