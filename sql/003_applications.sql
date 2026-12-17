@@ -39,3 +39,24 @@ INSERT INTO public.programs (code, university, city, faculty, domain, name, cycl
   ('PRG-UB-003', 'Universitatea din București', 'București', 'Facultatea de Administrație și Afaceri', 'Administrarea afacerilor', 'Administrarea afacerilor', 'Licență', 3, 'IF (Învățământ cu frecvență)', 'Română', 'Buget / Taxă', '2026-2027', 'Activ'),
   ('PRG-UB-004', 'Universitatea din București', 'București', 'Facultatea de Administrație și Afaceri', 'Cibernetică, statistică și informatică economică', 'Cibernetică economică', 'Licență', 3, 'IF (Învățământ cu frecvență)', 'Română', 'Buget / Taxă', '2026-2027', 'Activ')
 ON CONFLICT (code) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.applications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  candidate_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  program_code VARCHAR(20) NOT NULL REFERENCES public.programs(code),
+  status VARCHAR(20) NOT NULL DEFAULT 'Ciornă' CHECK (status IN ('Ciornă', 'Trimisă')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  submitted_at TIMESTAMPTZ,
+  UNIQUE (candidate_id, program_code),
+  CHECK ((status = 'Trimisă') = (submitted_at IS NOT NULL))
+);
+
+-- versiunea exacta a fiecarui document trimis (ADMITERE-65 sect. 8.3)
+-- fara ON DELETE la versiune: un document trimis nu poate fi sters
+CREATE TABLE IF NOT EXISTS public.application_documents (
+  application_id UUID NOT NULL REFERENCES public.applications(id) ON DELETE CASCADE,
+  document_version_id UUID NOT NULL REFERENCES public.document_versions(id),
+  requested_type VARCHAR(40) NOT NULL REFERENCES public.document_types(code),
+  PRIMARY KEY (application_id, document_version_id)
+);
+CREATE INDEX IF NOT EXISTS application_documents_version_idx ON public.application_documents (document_version_id);
