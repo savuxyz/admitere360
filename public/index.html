@@ -565,7 +565,9 @@ async function start() {
     if (status !== 200) {
       clearAuthForm($('#v-login'));
       clearAuthForm($('#v-register'));
-      return show('login');
+      show('login');
+      if (status !== 401) showErrors($('#v-login'), { eroare: body.eroare || 'Serverul nu răspunde. Încearcă din nou.' });
+      return;
     }
     $('#c-email').textContent = body.email;
     $('#c-rol').textContent = ROLURI[body.rol] || '';
