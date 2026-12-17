@@ -15,6 +15,7 @@ export const MESAJE = {
   duplicat: 'Ai încărcat deja acest fișier.',
   tip: 'Alege tipul documentului.',
   inexistent: 'Documentul nu există.',
+  trimis: 'Documentul este folosit într-o candidatură trimisă.',
   pasi: 'Completează mai întâi datele personale și studiile.',
 };
 // ADMITERE-63 sect. 4.3, pentru cele doua documente de acolo; restul: „Încarcă ...”
@@ -226,14 +227,20 @@ export function documentRoutes({ db, send, candidat, pasiIncompleti, dir }) {
       send(res, 200, { ...(await situatie(u.id)), id: d.id });
     },
 
-    // de facut (ADMITERE-91): stergerea se blocheaza daca documentul e intr-o candidatura trimisa
     sterge: async (req, res, id) => {
       const u = await candidat(req, res);
       if (!u) return;
       const fisiere = (await db.query(
         `SELECT v.storage_path FROM document_versions v JOIN documents d ON d.id = v.document_id WHERE d.id = $1 AND d.owner_id = $2`,
         [id, u.id])).rows;
-      const r = await db.query('DELETE FROM documents WHERE id = $1 AND owner_id = $2', [id, u.id]);
+      let r;
+      try {
+        r = await db.query('DELETE FROM documents WHERE id = $1 AND owner_id = $2', [id, u.id]);
+      } catch (err) {
+        // legatura din application_documents nu lasa stergerea
+        if (err.code === '23503') return send(res, 409, { eroare: MESAJE.trimis });
+        throw err;
+      }
       if (!r.rowCount) return send(res, 404, { eroare: MESAJE.inexistent });
       await Promise.all(fisiere.map((f) => sterge(f.storage_path)));
       await dosarModificat(u.id);
