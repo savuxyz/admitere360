@@ -502,7 +502,10 @@ const $ = (s) => document.querySelector(s);
 // trimite cererea la server si intoarce status + raspuns
 async function api(method, url, data) {
   const r = await fetch(url, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined });
-  return { status: r.status, body: await r.json().catch(() => ({})) };
+  const body = await r.json().catch(() => ({}));
+  // limita din nginx raspunde cu HTML, fara mesaj
+  if (r.status === 429) body.eroare ??= 'Prea multe cereri. Așteaptă puțin și încearcă din nou.';
+  return { status: r.status, body };
 }
 
 // mesajul general sus si erorile sub fiecare camp
@@ -661,7 +664,7 @@ async function saveProfile(form, endpoint, continua) {
     return;
   }
   if (r.status !== 200) {
-    showErrors(form, { eroare: 'Profilul nu a putut fi salvat.' });
+    showErrors(form, { eroare: r.body.eroare || 'Profilul nu a putut fi salvat.' });
     return;
   }
   const profile = await api('GET', '/api/profile');
