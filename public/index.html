@@ -514,7 +514,8 @@ function showErrors(form, body, cls = 'er') {
     input.setAttribute('aria-invalid', e ? 'true' : 'false');
     const row = input.closest('.f');
     if (!row) continue;
-    row.querySelector('.err').textContent = e || '';
+    const err = row.querySelector('.err');
+    if (err) err.textContent = e || '';
     row.querySelector('.input-wrap')?.classList.toggle('has-error', Boolean(e));
   }
 }
