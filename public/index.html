@@ -724,7 +724,8 @@ function fillProfile(body) {
   profileData = body;
   for (const [name, value] of Object.entries(body.datePersonale || {})) setProfileValue(name, value);
   for (const [name, value] of Object.entries(body.studii || {})) setProfileValue(name, value);
-  showProfileStep(body.complet ? 4 : body.pas || 1);
+  $('#profile-edit-personal').hidden = $('#profile-edit-studies').hidden = Boolean(body.blocat);
+  showProfileStep(body.complet || body.blocat ? 4 : body.pas || 1);
 }
 
 function showProfileStep(step) {
