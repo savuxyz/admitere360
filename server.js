@@ -8,7 +8,7 @@ import { Educatie } from './src/models/Educatie.js';
 import { documentRoutes } from './src/documents.js';
 
 const INDEX = readFileSync(new URL('./public/index.html', import.meta.url));
-const SCHEMA = ['001_initial_schema.sql', '002_documents.sql']
+const SCHEMA = ['001_initial_schema.sql', '002_documents.sql', '003_applications.sql']
   .map((f) => readFileSync(new URL(`./sql/${f}`, import.meta.url), 'utf8')).join('\n');
 // fisierele incarcate stau aici, nu in public/ si nu pe GitHub
 const DOCUMENTS_DIR = process.env.DOCUMENTS_DIR || fileURLToPath(new URL('./storage/documents/', import.meta.url));
