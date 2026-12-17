@@ -142,7 +142,7 @@ test('ADMITERE-70: dupa 5 parole gresite contul se blocheaza 15 minute', async (
 });
 
 test('ADMITERE-70: paginile nu raman in cache dupa logout', async () => {
-  for (const p of ['/', '/api/me']) assert.equal((await fetch(base + p)).headers.get('cache-control'), 'no-store');
+  for (const p of ['/', '/cont', '/api/me']) assert.equal((await fetch(base + p)).headers.get('cache-control'), 'no-store');
 });
 
 test('ADMITERE-70: cereri ciudate primesc raspuns scurt, fara detalii', async () => {
@@ -776,6 +776,9 @@ test('ADMITERE-92: regula schimbata de administrator se aplica imediat si apare 
 test('ADMITERE-75: pagina are metadata, iar imaginea linkului se deschide', async () => {
   const html = await (await fetch(base + '/')).text();
   assert.match(html, /property="og:image" content="https:\/\/roadmitere\.com\/og\.png"/);
+  // pagina principala trimite spre aplicatie, care sta la /cont
+  assert.match(html, /href="\/cont#cont-nou"/);
+  assert.match(await (await fetch(base + '/cont')).text(), /id="v-login"/);
   const r = await fetch(base + '/og.png');
   assert.equal(r.headers.get('content-type'), 'image/png');
   assert.equal(Buffer.from(await r.arrayBuffer()).subarray(1, 4).toString(), 'PNG');
