@@ -40,6 +40,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .view-only :is([data-go="register"], .divider, .profile-actions, [data-apply], [data-send], [data-discard], [data-upload], [data-replace], [data-delete]) { display: none !important; }
+.view-only .demo-accounts p { display: none; }
 .view-only #profile-summary .profile-actions { display: flex !important; }
 .view-only-note { position: relative; z-index: 1; margin: 0 0 16px; padding: 10px 14px; font-size: 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); }
 body:not(.view-only) .view-only-note { display: none; }
@@ -681,6 +682,7 @@ async function start() {
       $('#candidate-profile').hidden = true;
       $('#c-info').hidden = false;
       $('#c-info').textContent = INFO[body.rol] || '';
+      [$('#account-title').textContent, $('#v-cont .intro p').textContent] = ['Contul meu', ''];
       return;
     }
     $('#candidate-profile').hidden = false;
