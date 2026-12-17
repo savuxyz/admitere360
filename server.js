@@ -156,7 +156,7 @@ function readJson(req) {
 // hash fals, ca un e-mail inexistent sa dureze cat unul existent
 const DUMMY_HASH = hashPassword('nu-exista-1');
 
-export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
+export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = process.env.DOAR_VIZUALIZARE === '1' } = {}) {
   const one = async (sql, params) => (await db.query(sql, params)).rows[0];
   const q = {
     userByEmail: (email) => one('SELECT id, password_hash, role, failed_logins, locked_until FROM users WHERE lower(email) = $1', [email]),
@@ -311,8 +311,8 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
     },
     'GET /api/me': async (req, res) => {
       const u = await currentUser(req);
-      if (!u) return send(res, 401, { eroare: 'Trebuie să te autentifici.' });
-      send(res, 200, { email: u.email, rol: u.role });
+      if (!u) return send(res, 401, { eroare: 'Trebuie să te autentifici.', doarVizualizare: doarVizualizare || undefined });
+      send(res, 200, { email: u.email, rol: u.role, doarVizualizare: doarVizualizare || undefined });
     },
   };
 
@@ -327,6 +327,8 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR } = {}) {
     const doc = documente(req.method, path) ?? candidaturi(req.method, path);
     const handler = doc?.handler ?? routes[`${req.method} ${path}`];
     if (!handler) return send(res, 404, { eroare: 'Pagina nu există.' });
+    if (doarVizualizare && req.method !== 'GET' && !['/api/login', '/api/logout'].includes(path))
+      return send(res, 403, { eroare: 'Site demonstrativ: datele se pot doar vedea, nu și modifica.' });
     try {
       let body = {};
       if (req.method !== 'GET') {
