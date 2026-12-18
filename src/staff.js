@@ -2,6 +2,7 @@
 // Cine ce are voie: matricea din ADMITERE-53. Administratorul nu are nicio ruta spre profiluri, dosare sau documente.
 import { tranzactie } from './db/postgres.js';
 import { MAX_MB } from './documents.js';
+import { dataCorecta } from './models/ProfilCandidat.js';
 import { ID, rutare } from './rute.js';
 
 // din ce status in ce status poate trece operatorul un dosar
@@ -15,7 +16,7 @@ const STARI = ['Activ', 'Inactiv'];
 const CERINTE = ['obligatoriu', 'conditionat', 'optional'];
 
 const str = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
-const dataCorecta = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+const linkCorect = (v) => v.length <= 500 && /^https?:\/\/\S+$/i.test(v) && URL.canParse(v);
 
 export function staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont, hashPassword, doarVizualizare }) {
   const all = async (sql, p) => (await db.query(sql, p)).rows;
@@ -37,11 +38,26 @@ export function staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont, hash
   });
   const NU_EXISTA = { eroare: 'Dosarul nu există.' };
 
-  // operatorul schimba doar termenul si starea, administratorul tot programul
+  // inceputul si termenul pot veni in cereri diferite, asa ca ordinea lor o verifica baza
+  const scrieProgram = (fn) => tranzactie(db, fn).catch((err) => {
+    if (err.constraint === 'programs_period_check') Object.assign(err, { status: 400, mesaj: 'Înscrierea trebuie să înceapă înainte de termen.' });
+    throw err;
+  });
+
+  // operatorul schimba doar perioada, regulamentul si starea, administratorul tot programul
   function verificaProgram(b, complet) {
     const p = { application_deadline: b.termen === '' || b.termen == null ? null : str(b.termen), status: str(b.stare) };
     const e = {};
     if (p.application_deadline && !dataCorecta(p.application_deadline)) e.termen = 'Data nu este validă.';
+    // se schimba doar daca sunt trimise, ca un formular fara ele sa nu le stearga
+    if (b.inscriereDeLa !== undefined) {
+      p.application_start = str(b.inscriereDeLa) || null;
+      if (b.inscriereDeLa && !dataCorecta(p.application_start)) e.inscriereDeLa = 'Data nu este validă.';
+    }
+    if (b.regulament !== undefined) {
+      p.regulation_url = str(b.regulament) || null;
+      if (b.regulament && !linkCorect(p.regulation_url ?? '')) e.regulament = 'Scrie un link care începe cu http:// sau https://.';
+    }
     if (!STARI.includes(p.status)) e.stare = 'Selectează o valoare din listă.';
     if (!complet) return [p, e];
     for (const [camp, coloana, max] of [['universitate', 'university', 150], ['oras', 'city', 60], ['facultate', 'faculty', 150], ['domeniu', 'domain', 150],
@@ -124,12 +140,13 @@ export function staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont, hash
       const u = await personal(req, res);
       if (!u) return;
       const rows = await all(
-        `SELECT p.*, p.application_deadline::text AS termen, (SELECT count(*)::int FROM applications a WHERE a.program_code = p.code AND a.status <> 'Ciornă') AS dosare
+        `SELECT p.*, p.application_start::text AS inceput, p.application_deadline::text AS termen, (SELECT count(*)::int FROM applications a WHERE a.program_code = p.code AND a.status <> 'Ciornă') AS dosare
          FROM programs p WHERE $1 = 'admin' OR (p.university = $2 AND p.faculty = $3) ORDER BY p.university, p.faculty, p.cycle, p.name`, [u.role, u.university, u.faculty]);
       send(res, 200, {
         programe: rows.map((p) => ({
           cod: p.code, universitate: p.university, oras: p.city, facultate: p.faculty, domeniu: p.domain, denumire: p.name, ciclu: p.cycle, durata: p.duration_years,
-          forma: p.study_form, limba: p.language, finantare: p.funding, an: p.academic_year, stare: p.status, termen: p.termen, dosare: p.dosare,
+          forma: p.study_form, limba: p.language, finantare: p.funding, an: p.academic_year, stare: p.status,
+          inscriereDeLa: p.inceput, termen: p.termen, regulament: p.regulation_url, dosare: p.dosare,
         })),
       });
     },
@@ -141,7 +158,7 @@ export function staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont, hash
       p.code = str(b.cod).toUpperCase();
       if (!/^[A-Z0-9-]{3,20}$/.test(p.code)) e.cod = 'Litere, cifre și liniuțe, între 3 și 20 de caractere.';
       if (Object.keys(e).length) return gresit(res, e);
-      const creat = await tranzactie(db, async (client) => {
+      const creat = await scrieProgram(async (client) => {
         const cols = Object.keys(p);
         const r = await client.query(`INSERT INTO programs (${cols}) VALUES (${cols.map((_c, i) => `$${i + 1}`)}) ON CONFLICT DO NOTHING`, Object.values(p));
         if (r.rowCount) await jurnal(client, u, 'Program adăugat', p.code);
@@ -156,7 +173,7 @@ export function staffRoutes({ db, send, cuRol, trimiteFisier, verificaCont, hash
       if (!u) return;
       const [p, e] = verificaProgram(b, u.role === 'admin');
       if (Object.keys(e).length) return gresit(res, e);
-      const salvat = await tranzactie(db, async (client) => {
+      const salvat = await scrieProgram(async (client) => {
         const cols = Object.keys(p);
         const n = cols.length;
         const r = await client.query(

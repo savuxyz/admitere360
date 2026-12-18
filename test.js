@@ -265,11 +265,11 @@ test('ADMITERE-50: datele raman dupa logout si login (TC-05)', async () => {
   assert.equal(r.body.pas, 3);
   assert.deepEqual(r.body.datePersonale, {
     lastName: 'Popescu', firstName: 'Ana-Maria', birthDate: '2007-03-14', citizenship: 'RO', phone: '+40712345678',
-    addressLocality: null, addressStreet: null,
+    addressLocality: null, addressStreet: null, addressCounty: null, cnp: null, idSeries: null, idIssuer: null, idExpiry: null,
   });
   assert.deepEqual(r.body.studii, {
     studyCountry: 'RO', highSchool: 'Colegiul Exemplu', graduationYear: 2026, track: 'Matematică-informatică',
-    bacStatus: 'Promovat', bacAverage: 8.75, studiedAbroad: false,
+    bacStatus: 'Promovat', bacAverage: 8.75, studiedAbroad: false, niveluri: { colegiu: null, licenta: null, master: null },
   });
   await as(sid, 'PUT', '/api/profile/date-personale', { ...personal, phone: '' });
   assert.equal((await as(sid, 'GET', '/api/profile')).body.pas, 3);
@@ -619,7 +619,7 @@ test('ADMITERE-75: in modul doar vizualizare merge login-ul, dar nu se modifica 
     assert.equal((await (await cere('GET', '/api/me', sid)).json()).doarVizualizare, true);
     for (const path of ['/api/profile', '/api/documents', '/api/programs', '/api/applications']) assert.equal((await cere('GET', path, sid)).status, 200);
     const id = '00000000-0000-4000-8000-000000000000';
-    for (const [m, path] of [['PUT', '/api/profile/date-personale'], ['PUT', '/api/profile/studii'], ['POST', '/api/documents'], ['PUT', `/api/documents/${id}`],
+    for (const [m, path] of [['PUT', '/api/profile/social'], ['PUT', '/api/programs/PRG-UAIC-001/salvat'], ['POST', '/api/password'], ['PUT', '/api/profile/date-personale'], ['PUT', '/api/profile/studii'], ['POST', '/api/documents'], ['PUT', `/api/documents/${id}`],
       ['DELETE', `/api/documents/${id}`], ['POST', '/api/documents/verifica'], ['POST', '/api/applications'], ['POST', `/api/applications/${id}/trimite`], ['DELETE', `/api/applications/${id}`]])
       assert.equal((await cere(m, path, sid)).status, 403, `${m} ${path}`);
     assert.equal((await cere('POST', '/api/logout', sid)).status, 200);
@@ -652,7 +652,7 @@ test('ADMITERE-92: fiecare rol ajunge doar la rutele lui', async () => {
     ['GET', '/api/staff/programs', [operator, admin]], ['PUT', '/api/staff/programs/NU-EXISTA', [operator, admin]], ['POST', '/api/staff/programs', [admin]],
     ['GET', '/api/admin/users', [admin]], ['POST', '/api/admin/users', [admin]], ['PUT', `/api/admin/users/${id}`, [admin]],
     ['GET', '/api/admin/document-types', [admin]], ['PUT', '/api/admin/document-types/cv', [admin]], ['GET', '/api/admin/audit', [admin]],
-    ['GET', '/api/profile', [candidat]], ['GET', '/api/documents', [candidat]], ['GET', '/api/applications', [candidat]], ['GET', `/api/documents/${id}/fisier`, [candidat]],
+    ['GET', '/api/profile', [candidat]], ['PUT', '/api/profile/social', [candidat]], ['PUT', '/api/programs/PRG-UAIC-001/salvat', [candidat]], ['POST', '/api/password', [candidat, operator, admin]], ['GET', '/api/documents', [candidat]], ['GET', '/api/applications', [candidat]], ['GET', `/api/documents/${id}/fisier`, [candidat]],
   ];
   for (const [m, path, permis] of rute) {
     const body = m === 'GET' ? undefined : {};
@@ -771,6 +771,186 @@ test('ADMITERE-92: regula schimbata de administrator se aplica imediat si apare 
   const { jurnal } = (await as(admin, 'GET', '/api/admin/audit')).body;
   assert.equal(jurnal[0].actiune, 'Regulă modificată');
   assert.equal(jurnal[0].cine, 'admin@aurora.demo');
+});
+
+// ---------- ADMITERE-92: campurile din ecranele noi ----------
+const contComplet = (email, extra) => ({ ...cont(email), lastName: 'Radu', firstName: 'Ioana', phone: '+40712345678', cnp: '2000000000000', ...extra });
+
+test('ADMITERE-92: contul nou salveaza numele, telefonul si CNP-ul in profil', async () => {
+  const r = await call('POST', '/api/register', contComplet('nou.gol@exemplu.demo', { lastName: '', firstName: 'A1', phone: '', cnp: '' }));
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body.erori, {
+    lastName: 'Introdu numele.', firstName: 'Prenumele conține caractere nepermise.', phone: 'Introdu numărul de telefon.', cnp: 'Introdu CNP-ul.',
+  });
+  // daca trimite macar unul, le trimite pe toate
+  assert.ok((await call('POST', '/api/register', { ...cont('nou.gol@exemplu.demo'), lastName: 'Radu' })).body.erori.cnp);
+  for (const cnp of ['123', '20000000000001', 'abcdefghijklm']) assert.ok((await call('POST', '/api/register', contComplet('nou.gol@exemplu.demo', { cnp }))).body.erori.cnp);
+  assert.equal((await call('POST', '/api/register', contComplet('nou.gol@exemplu.demo', { cnp: 2000000000000 }))).status, 400);
+  assert.equal(await row('SELECT 1 FROM users WHERE email = $1', ['nou.gol@exemplu.demo']), undefined);
+  assert.equal((await call('POST', '/api/register', contComplet('nou.plin@exemplu.demo', { birthDate: '2007-01-01' }))).status, 201);
+  const p = (await as(await intra('nou.plin@exemplu.demo', 'parola123'), 'GET', '/api/profile')).body;
+  assert.equal(p.pas, 1);
+  const { lastName, firstName, phone, cnp, birthDate } = p.datePersonale;
+  assert.deepEqual({ lastName, firstName, phone, cnp, birthDate }, { lastName: 'Radu', firstName: 'Ioana', phone: '+40712345678', cnp: '2000000000000', birthDate: null });
+});
+
+test('ADMITERE-92: judetul si actul de identitate', async () => {
+  const sid = await candidatNou('act@exemplu.demo');
+  const act = { addressLocality: 'Iași', addressStreet: 'Strada Exemplu 1', addressCounty: 'Iași', cnp: '2000000000000', idSeries: 'mz 123456', idIssuer: 'SPCLEP Iași', idExpiry: '2099-01-31' };
+  let r = await as(sid, 'PUT', '/api/profile/date-personale', { cnp: '12', idSeries: 'MZ', idIssuer: 'X', idExpiry: '2099-02-31', addressCounty: 'X' });
+  assert.deepEqual(Object.keys(r.body.erori).sort(), ['addressCounty', 'cnp', 'idExpiry', 'idIssuer', 'idSeries']);
+  r = await as(sid, 'PUT', '/api/profile/date-personale', { idExpiry: '2020-01-01' });
+  assert.equal(r.body.erori.idExpiry, 'Actul de identitate este expirat.');
+  assert.equal((await as(sid, 'PUT', '/api/profile/date-personale', { ...personal, ...act, continua: true })).body.pas, 2);
+  const d = (await as(sid, 'GET', '/api/profile')).body.datePersonale;
+  for (const [k, v] of Object.entries({ ...act, idSeries: 'MZ 123456' })) assert.equal(d[k], v, k);
+  // un act care expira dupa salvare nu redeschide pasul 1
+  await db.query("UPDATE profiles SET id_expiry = '2020-01-01' WHERE user_id = (SELECT id FROM users WHERE email = 'act@exemplu.demo')");
+  await as(sid, 'PUT', '/api/profile/studii', { ...studii, continua: true });
+  assert.ok((await as(sid, 'POST', '/api/documents/verifica', {})).body.deCompletat.every((x) => x.pas === 3));
+});
+
+test('ADMITERE-92: studiile au niveluri, iar tara, profilul si situatia sunt optionale', async () => {
+  const sid = await candidatNou('niveluri@exemplu.demo');
+  await as(sid, 'PUT', '/api/profile/date-personale', { ...personal, continua: true });
+  const scurt = { highSchool: 'Colegiul Exemplu', graduationYear: 2022, bacAverage: '8,75', continua: true };
+  let r = await as(sid, 'PUT', '/api/profile/studii', { ...scurt, niveluri: { colegiu: { institutie: '', an: 2020, medie: null }, licenta: { institutie: 'UAIC', an: 1900, medie: 'abc' }, master: { institutie: 'UAIC', medie: 4.99 } } });
+  assert.deepEqual(r.body.erori, {
+    'colegiu.institutie': 'Introdu instituția.', 'licenta.an': 'Anul absolvirii nu este valid.',
+    'licenta.medie': 'Media trebuie să fie între 5,00 și 10,00.', 'master.medie': 'Media trebuie să fie între 5,00 și 10,00.',
+  });
+  r = await as(sid, 'PUT', '/api/profile/studii', { ...scurt, niveluri: { colegiu: null, licenta: { institutie: ' UAIC ', an: 2025, medie: '9,10', altceva: 1 }, doctorat: {} } });
+  assert.equal(r.body.pas, 3);
+  const s = (await as(sid, 'GET', '/api/profile')).body.studii;
+  assert.deepEqual(s.niveluri, { colegiu: null, licenta: { institutie: 'UAIC', an: 2025, medie: 9.1 }, master: null });
+  assert.deepEqual([s.track, s.studyCountry, s.bacStatus], ['Altul', 'RO', 'Promovat']);
+});
+
+test('ADMITERE-92: situatia sociala se salveaza, nu blocheaza dosarul si o vede doar candidatul', async () => {
+  const sid = await candidatNou('social@exemplu.demo');
+  const pune = (b) => as(sid, 'PUT', '/api/profile/social', b);
+  const social = async () => (await as(sid, 'GET', '/api/profile')).body.social;
+  assert.deepEqual(await social(), { declarat: null, categorii: [] });
+  assert.ok((await pune({ continua: true })).body.erori.declarat);
+  assert.ok((await pune({ declarat: 'da', categorii: [] })).body.erori.declarat);
+  assert.equal((await pune({ declarat: true, categorii: [], continua: false })).body.erori.categorii, 'Alege cel puțin o categorie.');
+  for (const categorii of [['altceva'], 'orfan', null]) assert.equal((await pune({ declarat: true, categorii })).status, 400);
+  const r = await pune({ declarat: true, categorii: ['orfan', 'rom', 'orfan'], continua: true });
+  assert.deepEqual(r.body, { pas: 1 });
+  assert.deepEqual(await social(), { declarat: true, categorii: ['orfan', 'rom'] });
+  await as(sid, 'PUT', '/api/profile/date-personale', { ...personal, cnp: '2000000000000', idSeries: 'MZ 123456', continua: true });
+  assert.deepEqual(await social(), { declarat: true, categorii: ['orfan', 'rom'] });
+  await pune({ declarat: false, categorii: ['orfan'] });
+  assert.deepEqual(await social(), { declarat: false, categorii: [] });
+
+  // dosarul trimis: candidatura merge fara raspuns la situatia sociala, apoi totul e blocat
+  const { sid: trimis, id } = await dosarAurora('social.trimis@exemplu.demo');
+  assert.equal((await as(trimis, 'PUT', '/api/profile/social', { declarat: false })).status, 409);
+  await db.query("UPDATE profiles SET cnp = '2111111111111', id_series = 'QX 987654', social_declared = TRUE, social_categories = '{dizabilitate}' WHERE user_id = (SELECT id FROM users WHERE email = 'social.trimis@exemplu.demo')");
+  const operator = await intra('operator@aurora.demo');
+  const admin = await intra('admin@aurora.demo');
+  const raspunsuri = [await as(operator, 'GET', '/api/operator/applications'), await as(operator, 'GET', `/api/operator/applications/${id}`),
+    await as(admin, 'GET', '/api/admin/users'), await as(admin, 'GET', '/api/staff/programs'), await as(admin, 'GET', '/api/admin/audit')];
+  for (const x of raspunsuri) {
+    assert.equal(x.status, 200);
+    assert.doesNotMatch(JSON.stringify(x.body), /2111111111111|QX 987654|dizabilitate/);
+  }
+});
+
+test('ADMITERE-92: programele au perioada, regulament si semnul de salvare al candidatului', async () => {
+  const admin = await intra('admin@aurora.demo');
+  const operator = await intra('operator@aurora.demo');
+  await as(admin, 'POST', '/api/staff/programs', aurora({ cod: 'PRG-AUR-001' }));
+  const pune = (sid, b) => as(sid, 'PUT', '/api/staff/programs/PRG-AUR-001', { termen: '2099-07-15', stare: 'Activ', ...b });
+  const regulament = 'https://example.com/regulament.pdf';
+  for (const gresit of ['javascript:alert(1)', 'ftp://example.com', 'https://', 'https://example.com/' + 'a'.repeat(500), 5]) assert.ok((await pune(operator, { regulament: gresit })).body.erori?.regulament, String(gresit).slice(0, 30));
+  assert.ok((await pune(operator, { inscriereDeLa: '2099-02-31' })).body.erori.inscriereDeLa);
+  assert.equal((await pune(operator, { inscriereDeLa: '2099-07-16' })).status, 400);
+  assert.equal((await pune(operator, { inscriereDeLa: '2099-07-01', regulament })).status, 200);
+  // formularul vechi, fara campurile noi, nu le sterge
+  assert.equal((await pune(admin, aurora({ termen: '2099-07-15' }))).status, 200);
+  assert.equal((await pune(operator, { termen: '2099-06-30' })).status, 400);
+
+  const ana = await candidatCuDosar('semn.ana@exemplu.demo');
+  const ion = await candidatCuStudii('semn.ion@exemplu.demo');
+  const program = async (sid) => (await as(sid, 'GET', '/api/programs')).body.programe.find((p) => p.cod === 'PRG-AUR-001');
+  const p = await program(ana);
+  assert.deepEqual([p.forma, p.inscriereDeLa, p.termen, p.regulament, p.salvat, p.deschis], ['Învățământ cu frecvență', '2099-07-01', '2099-07-15', regulament, false, true]);
+  const semn = (sid, salvat, cod = 'PRG-AUR-001') => as(sid, 'PUT', `/api/programs/${cod}/salvat`, { salvat });
+  for (let i = 0; i < 2; i++) assert.deepEqual((await semn(ana, true)).body, { salvat: true });
+  assert.equal((await program(ana)).salvat, true);
+  assert.equal((await program(ion)).salvat, false);
+  assert.equal((await semn(ana, false)).status, 200);
+  assert.equal((await program(ana)).salvat, false);
+  assert.equal((await semn(ana, 'da')).status, 400);
+  assert.equal((await semn(ana, true, 'NU-EXISTA')).status, 404);
+
+  // dosarul se poate pregati inainte, dar se trimite abia din prima zi
+  const id = await aplica(ana, 'PRG-AUR-001');
+  const r = await trimite(ana, id);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.eroare, 'Înscrierea la acest program începe pe 01.07.2099.');
+  assert.equal((await pune(operator, { termen: '', inscriereDeLa: '', regulament: '' })).status, 200);
+  assert.equal((await trimite(ana, id)).status, 200);
+  assert.equal((await program(ana)).regulament, null);
+});
+
+test('ADMITERE-92: candidatura cu optiuni, acorduri si cazare', async () => {
+  const sid = await candidatCuStudii('optiuni@exemplu.demo');
+  const pune = (b, program = 'PRG-UAIC-001') => as(sid, 'POST', '/api/applications', { program, acorduri: true, cazare: true, ...b });
+  const doua = [{ prioritate: 2, finantare: 'Buget' }, { prioritate: 1, finantare: 'Taxă' }];
+  for (const optiuni of [[], 'Buget', [null], [{ prioritate: 0, finantare: 'Buget' }], [{ prioritate: 1, finantare: 'Bursă' }], [{ prioritate: 1, finantare: 'Buget' }, { prioritate: 1, finantare: 'Taxă' }],
+    [{ prioritate: 1, finantare: 'Buget' }, { prioritate: 2, finantare: 'Buget' }]]) assert.equal((await pune({ optiuni })).status, 400, JSON.stringify(optiuni));
+  assert.equal((await pune({ optiuni: doua, acorduri: false })).body.eroare, 'Bifează toate acordurile obligatorii.');
+  assert.equal((await pune({ optiuni: doua, cazare: 'da' })).status, 400);
+  assert.equal((await pune({ optiuni: doua })).status, 201);
+  assert.equal((await as(sid, 'POST', '/api/applications', { program: 'PRG-UAIC-002' })).status, 201);
+  const [a, b] = (await as(sid, 'GET', '/api/applications')).body.candidaturi;
+  assert.deepEqual([a.oras, a.limba, a.forma, a.finantare, a.optiuni, a.cazare], ['Iași', 'Română', 'IF (Învățământ cu frecvență)', 'Buget / Taxă', doua, true]);
+  assert.deepEqual([b.optiuni, b.cazare], [[], false]);
+  assert.ok((await row('SELECT agreed_at FROM applications WHERE id = $1', [a.id])).agreed_at);
+});
+
+test('ADMITERE-92: cel mult 3 specializari la o universitate si 3 universitati pe ciclu', async () => {
+  const sid = await candidatCuStudii('limite@exemplu.demo');
+  const pune = async (program) => (await as(sid, 'POST', '/api/applications', { program })).status;
+  await as(await intra('admin@aurora.demo'), 'POST', '/api/staff/programs', aurora({ cod: 'PRG-AUR-001' }));
+  // cererile simultane nu trec de limita
+  const r = await Promise.all(['001', '002', '003', '005', '007'].map((x) => pune('PRG-UAIC-' + x)));
+  assert.deepEqual(r.sort(), [201, 201, 201, 409, 409]);
+  assert.equal(await pune('PRG-UAIC-004'), 201); // masterul se numara separat
+  assert.equal(await pune('PRG-UBB-001'), 201);
+  assert.equal(await pune('PRG-UB-001'), 201);
+  assert.equal(await pune('PRG-AUR-001'), 409);
+  assert.equal(await pune('PRG-UB-002'), 201);
+});
+
+test('ADMITERE-92: schimbarea parolei inchide celelalte sesiuni', async () => {
+  const email = 'parola@exemplu.demo';
+  const a = await candidatNou(email);
+  const b = await intra(email, 'parola123');
+  const schimba = (sid, parolaVeche, parola = 'parolaNoua1', confirmare = parola) => as(sid, 'POST', '/api/password', { parolaVeche, parola, confirmare });
+  assert.deepEqual(Object.keys((await as(a, 'POST', '/api/password', {})).body.erori).sort(), ['confirmare', 'parola', 'parolaVeche']);
+  assert.ok((await schimba(a, 'parola123', 'scurta')).body.erori.parola);
+  assert.equal((await schimba(a, 'parola123', 'parolaNoua1', 'alta')).body.erori.confirmare, 'Parolele nu coincid.');
+  assert.equal((await schimba(a, 'gresita123')).body.erori.parolaVeche, 'Parola actuală este incorectă.');
+  assert.deepEqual((await schimba(a, 'parola123')).body, { mesaj: 'Parola a fost schimbată.' });
+  assert.equal((await as(a, 'GET', '/api/me')).status, 200);
+  assert.equal((await as(b, 'GET', '/api/me')).status, 401);
+  assert.equal((await as(null, 'POST', '/api/login', { email, parola: 'parola123' })).status, 401);
+  assert.ok(await intra(email, 'parolaNoua1'));
+  // aceeasi limita ca la autentificare
+  for (let i = 1; i <= 4; i++) assert.equal((await schimba(a, 'gresita123')).status, 400);
+  assert.equal((await schimba(a, 'gresita123')).status, 429);
+  assert.equal((await schimba(a, 'parolaNoua1', 'altaParola1')).status, 429);
+  assert.equal((await as(null, 'POST', '/api/login', { email, parola: 'parolaNoua1' })).status, 429);
+});
+
+test('ADMITERE-92: schema se poate rula din nou peste date existente', async () => {
+  const stare = async () => [await row('SELECT count(*)::int n, count(cnp)::int c FROM profiles'), await row("SELECT count(*)::int n FROM pg_constraint WHERE connamespace = 'public'::regnamespace")];
+  const inainte = await stare();
+  await (await openDb(URL_TEST)).end();
+  assert.deepEqual(await stare(), inainte);
 });
 
 test('ADMITERE-75: pagina are metadata, iar imaginea linkului se deschide', async () => {

@@ -285,7 +285,9 @@ function arataErori(form, body) {
     const e = ramase[input.name];
     delete ramase[input.name];
     input.setAttribute('aria-invalid', Boolean(e));
-    const loc = $('#e-' + input.id);
+    // numele cu punct (colegiu.an) nu merg intr-un selector; campul gresit poate fi intr-un card inchis
+    const loc = document.getElementById('e-' + input.id);
+    if (e) input.closest('details')?.setAttribute('open', '');
     if (loc) loc.innerHTML = e ? ic('atentie', 7) + esc(e) : '';
   }
   const text = Object.values(ramase)[0] ?? (body.erori ? '' : body.eroare);
@@ -934,7 +936,7 @@ const SALVARI = {
     const niveluri = {};
     for (const n of ['colegiu', 'licenta', 'master']) {
       const [institutie, an, medie] = ['institutie', 'an', 'medie'].map((k) => { const v = d[`${n}.${k}`]; delete d[`${n}.${k}`]; return v; });
-      niveluri[n] = institutie || an || medie ? { institutie, an: an ? Number(an) : null, medie: medie ? Number(medie.replace(',', '.')) : null } : null;
+      niveluri[n] = institutie || an || medie ? { institutie, an: an ? Number(an) : null, medie: medie || null } : null;
     }
     // tara si profilul liceului nu mai sunt in Figma; le pastram pe cele salvate
     return salveazaProfil(form, '/api/profile/studii', { ...s, studyCountry: s.studyCountry ?? 'RO', track: s.track ?? 'Altul', ...d, graduationYear: d.graduationYear ? Number(d.graduationYear) : null, niveluri }, continua);

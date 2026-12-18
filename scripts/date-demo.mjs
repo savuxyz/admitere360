@@ -34,8 +34,12 @@ async function cere(method, path, body, headers = { 'Content-Type': 'application
 
 const intra = async (email) => { sid = ''; sid = (await cere('POST', '/api/login', { email, parola: DEMO_PASSWORD })).cookie; };
 const areCandidatura = async (cod) => (await cere('GET', '/api/applications')).raspuns.candidaturi.some((a) => a.program === cod);
+// doua optiuni la fiecare program: intai bugetul, apoi taxa
+const ciorna = async (cod, cazare = false) => (await cere('POST', '/api/applications', {
+  program: cod, optiuni: [{ prioritate: 1, finantare: 'Buget' }, { prioritate: 2, finantare: 'Taxă' }], acorduri: true, cazare,
+})).raspuns;
 async function aplica(cod) {
-  const { id } = (await cere('POST', '/api/applications', { program: cod })).raspuns;
+  const { id } = await ciorna(cod);
   await cere('POST', `/api/applications/${id}/trimite`, {});
   return id;
 }
@@ -43,12 +47,14 @@ async function aplica(cod) {
 async function candidat() {
   await cere('PUT', '/api/profile/date-personale', {
     lastName: 'Popescu', firstName: 'Ana', birthDate: '2007-04-12', citizenship: 'RO', phone: '+40700000000',
-    addressLocality: 'Iași', addressStreet: 'Strada Exemplu 1', continua: true,
+    addressLocality: 'Iași', addressCounty: 'Iași', addressStreet: 'Strada Exemplu 1',
+    cnp: '6000000000000', idSeries: 'XX 000000', idIssuer: 'SPCLEP Exemplu', idExpiry: '2035-04-12', continua: true,
   });
   await cere('PUT', '/api/profile/studii', {
     studyCountry: 'RO', highSchool: 'Colegiul Exemplu', graduationYear: 2026, track: 'Matematică-informatică',
     bacStatus: 'Promovat', bacAverage: '8,75', studiedAbroad: false, continua: true,
   });
+  await cere('PUT', '/api/profile/social', { declarat: true, categorii: ['familie_numeroasa'], continua: true });
   for (const [tip, nume, text] of [
     ['identity_card', 'carte-identitate.pdf', 'Carte de identitate'],
     ['high_school_diploma', 'diploma-bac.pdf', 'Diploma de bacalaureat'],
@@ -57,18 +63,21 @@ async function candidat() {
   await cere('POST', '/api/documents/verifica', {});
   for (const cod of ['PRG-UAIC-001', 'PRG-UBB-001']) await aplica(cod);
   // la master lipseste diploma de licenta, deci ramane ciorna
-  await cere('POST', '/api/applications', { program: 'PRG-UAIC-004' });
+  await ciorna('PRG-UAIC-004', true);
+  for (const cod of ['PRG-UAIC-001', 'PRG-UB-001']) await cere('PUT', `/api/programs/${cod}/salvat`, { salvat: true });
 }
 
 // universitatea fictiva la care lucreaza operatorul demo
 async function aurora() {
   await intra('admin@aurora.demo');
   const existente = (await cere('GET', '/api/staff/programs')).raspuns.programe.map((p) => p.cod);
-  for (const [cod, denumire, limba] of [['PRG-AUR-001', 'Informatică', 'Română'], ['PRG-AUR-002', 'Informatică aplicată', 'Engleză']]) {
+  for (const [cod, denumire, limba, extra] of [['PRG-AUR-001', 'Informatică', 'Română'], ['PRG-AUR-002', 'Informatică aplicată', 'Engleză'],
+    // perioada si regulament completate, ca sa se vada pe cardul programului
+    ['PRG-AUR-003', 'Securitate informatică', 'Română', { inscriereDeLa: '2027-07-12', termen: '2027-07-23', regulament: 'https://example.com/regulament' }]]) {
     if (existente.includes(cod)) continue;
     await cere('POST', '/api/staff/programs', {
       cod, denumire, limba, universitate: AURORA[0], facultate: AURORA[1], oras: 'Cluj-Napoca', domeniu: 'Informatică', ciclu: 'Licență', durata: 3,
-      forma: 'Învățământ cu frecvență', finantare: 'Buget / Taxă', an: '2026-2027', termen: '', stare: 'Activ',
+      forma: 'Învățământ cu frecvență', finantare: 'Buget / Taxă', an: '2026-2027', termen: '', stare: 'Activ', ...extra,
     });
   }
   await intra('ana@exemplu.demo');

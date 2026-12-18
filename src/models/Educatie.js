@@ -2,8 +2,15 @@
 // Legatura e prin user_id, care vine doar din sesiunea verificata, nu din formular.
 const isUuid = (v) => typeof v === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-const textOrNull = (v) => typeof v === 'string' ? (v.trim() || null) : null;
-const numericOrNull = (v) => v == null || v === '' ? null : Number(v);
+const textOrNull = (v) => typeof v === 'string' ? (v.replace(/[\s\0]+/g, ' ').trim() || null) : null;
+const numericOrNull = (v) => v == null || v === '' ? null : Number(typeof v === 'string' ? v.replace(',', '.') : v);
+
+// studiile de dupa liceu; un nivel fara nicio valoare este null
+export const NIVELURI = ['colegiu', 'licenta', 'master'];
+function nivel(n) {
+  const r = { institutie: textOrNull(n?.institutie), an: numericOrNull(n?.an), medie: numericOrNull(n?.medie) };
+  return Object.values(r).some((v) => v != null) ? r : null;
+}
 
 export class Educatie {
   constructor(data = {}) { Object.assign(this, data); }
@@ -16,7 +23,8 @@ export class Educatie {
       track: textOrNull(form.track),
       bacStatus: textOrNull(form.bacStatus),
       bacAverage: numericOrNull(form.bacAverage),
-      studiedAbroad: form.studiedAbroad === true
+      studiedAbroad: form.studiedAbroad === true,
+      niveluri: Object.fromEntries(NIVELURI.map((n) => [n, nivel(form.niveluri?.[n])]))
     });
   }
   static dinBazaDeDate(row) {
@@ -24,7 +32,8 @@ export class Educatie {
       userId: row.user_id, studyCountry: row.study_country, highSchool: row.high_school,
       graduationYear: row.graduation_year, track: row.track, bacStatus: row.bac_status,
       bacAverage: row.bac_average == null ? null : Number(row.bac_average),
-      studiedAbroad: row.studied_abroad
+      studiedAbroad: row.studied_abroad,
+      niveluri: { colegiu: null, licenta: null, master: null, ...row.levels }
     });
   }
   valideaza() {
@@ -59,7 +68,8 @@ export class Educatie {
       track: this.track ?? null,
       bac_status: this.bacStatus ?? null,
       bac_average: this.bacAverage ?? null,
-      studied_abroad: this.studiedAbroad ?? false
+      studied_abroad: this.studiedAbroad ?? false,
+      levels: this.niveluri ?? null
     };
   }
 }

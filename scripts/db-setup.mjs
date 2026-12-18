@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createPool } from '../src/db/postgres.js';
 
 const pool = createPool();
@@ -12,9 +12,10 @@ try {
     throw new Error('Tabela users este din schema veche. Foloseste o baza noua (de ex. admitere360_v2), nu sterge datele vechi.');
   }
   await client.query('BEGIN');
-  await client.query(readFileSync(new URL('../sql/001_initial_schema.sql', import.meta.url), 'utf8'));
+  const sql = new URL('../sql/', import.meta.url);
+  for (const f of readdirSync(sql).sort()) await client.query(readFileSync(new URL(f, sql), 'utf8'));
   await client.query('COMMIT');
-  console.log('PASS - schema PostgreSQL: users, profiles, education, sessions');
+  console.log('PASS - schema PostgreSQL din sql/');
 } catch (error) {
   await client.query('ROLLBACK').catch(() => {});
   console.error(error.message);

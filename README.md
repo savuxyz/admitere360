@@ -48,15 +48,19 @@ Toate cererile si raspunsurile sunt JSON. Sesiunea e in cookie, deci din browser
 
 | Ruta | Ce face |
 |---|---|
-| `POST /api/register` | `{ email, parola, confirmare, termeni: true }` → 201 |
+| `POST /api/register` | `{ email, parola, confirmare, termeni: true, lastName, firstName, phone (+40...), cnp }` → 201; ultimele patru ajung in profil si se cer impreuna, dar un client care nu trimite niciunul ramane valid |
 | `POST /api/login` | `{ email, parola, remember? }` → `{ rol }` (`candidate`, `operator`, `admin`); `remember: false` folosește un cookie de sesiune, iar valoarea omisă sau `true` păstrează cookie-ul 7 zile |
 | `POST /api/logout` | inchide sesiunea |
+| `POST /api/password` | orice cont autentificat: `{ parolaVeche, parola, confirmare }` → `{ mesaj }`; celelalte sesiuni ale contului se inchid, iar parola veche gresita se numara la aceeasi limita ca la login |
 | `GET /api/me` | `{ email, rol }` sau 401 |
-| `GET /api/profile` | doar candidat: `{ pas, complet, email, datePersonale, studii }`; `pas` = primul pas necompletat (1-3) |
-| `PUT /api/profile/date-personale` | pasul 1: `{ lastName, firstName, birthDate (aaaa-ll-zz), citizenship (ex. RO), phone (+40...), addressLocality, addressStreet, continua }` |
-| `PUT /api/profile/studii` | pasul 2, dupa pasul 1: `{ studyCountry, highSchool, graduationYear, track, bacStatus, bacAverage (ex. 8,75), studiedAbroad, continua }` |
+| `GET /api/profile` | doar candidat: `{ pas, complet, blocat, email, datePersonale, studii, social }`; `pas` = primul pas necompletat (1-3) |
+| `PUT /api/profile/date-personale` | pasul 1: `{ lastName, firstName, birthDate (aaaa-ll-zz), citizenship (ex. RO), phone (+40...), addressLocality, addressCounty, addressStreet, cnp, idSeries, idIssuer, idExpiry (aaaa-ll-zz), continua }`; judetul si actul de identitate sunt optionale |
+| `PUT /api/profile/studii` | pasul 2, dupa pasul 1: `{ highSchool, graduationYear, bacAverage (ex. 8,75), niveluri, studyCountry?, track?, bacStatus?, studiedAbroad, continua }`; `niveluri` = `{ colegiu, licenta, master }`, fiecare `null` sau `{ institutie, an, medie }` |
+| `PUT /api/profile/social` | `{ declarat: true/false, categorii, continua }`; la `true` se cere cel putin o categorie; nu schimba `pas` si nu blocheaza dosarul |
 
-`continua: false` = butonul „Salveaza si continua mai tarziu” (campurile lipsa sunt permise, raspunsul are `mesaj`). `continua: true` = „Continua la ...” (cere tot ce e obligatoriu si trece la pasul urmator). Valorile pentru `track`: Matematică-informatică, Științe ale naturii, Filologie, Științe sociale, Tehnologic, Vocațional, Altul; pentru `bacStatus`: Promovat, Nepromovat, În curs.
+`continua: false` = butonul „Salveaza si continua mai tarziu” (campurile lipsa sunt permise, raspunsul are `mesaj`). `continua: true` = „Continua la ...” (cere tot ce e obligatoriu si trece la pasul urmator). Valorile pentru `track`: Matematică-informatică, Științe ale naturii, Filologie, Științe sociale, Tehnologic, Vocațional, Altul; pentru `bacStatus`: Promovat, Nepromovat, În curs. Fara ele se salveaza `Altul`, `Promovat` si tara `RO`. Categoriile sociale: `orfan`, `familie_numeroasa`, `rom`, `dizabilitate`, `copil_dizabilitate`.
+
+PUT inlocuieste tot pasul: un camp netrimis se goleste. La CNP se verifica doar forma (13 cifre), nu si cifra de control, ca sa se poata folosi date fictive. CNP-ul, actul de identitate si situatia sociala apar doar in `GET /api/profile`, pentru proprietar; operatorul si administratorul nu le primesc si nu ajung in jurnal.
 
 ### Documente (ADMITERE-87)
 
@@ -77,13 +81,14 @@ Se accepta doar PDF, JPG si PNG de cel mult 10 MB; tipul se verifica pe server d
 
 | Ruta | Ce face |
 |---|---|
-| `GET /api/programs` | programele active din ADMITERE-88, cu `aplicat` si `deschis` |
-| `GET /api/applications` | candidaturile mele; la ciorne, `deCompletat` spune ce lipseste |
-| `POST /api/applications` | `{ program: "PRG-UAIC-001" }` → 201, ciorna; una singura pe program |
+| `GET /api/programs` | programele active din ADMITERE-88, cu `forma`, `inscriereDeLa`, `termen`, `regulament`, `aplicat`, `deschis` si `salvat` |
+| `PUT /api/programs/:cod/salvat` | `{ salvat: true/false }`, semnul de pe cardul programului, separat pentru fiecare candidat |
+| `GET /api/applications` | candidaturile mele, cu `optiuni` si `cazare`; la ciorne, `deCompletat` spune ce lipseste |
+| `POST /api/applications` | `{ program: "PRG-UAIC-001", optiuni: [{ prioritate: 1, finantare: "Buget" }], acorduri: true, cazare: false }` → 201, ciorna; una singura pe program. Doar `program` ajunge pentru o ciorna simpla |
 | `POST /api/applications/:id/trimite` | verifica din nou dosarul si termenul, apoi trece in `Trimisă` |
 | `DELETE /api/applications/:id` | sterge o ciorna |
 
-Dupa prima trimitere profilul nu se mai poate modifica, iar documentele trimise nu se mai pot sterge. La master se cere diploma de licenta. Termenul unui program e in `programs.application_deadline`; gol = fara termen.
+Dupa prima trimitere profilul nu se mai poate modifica, iar documentele trimise nu se mai pot sterge. La master se cere diploma de licenta. Termenul unui program e in `programs.application_deadline`; gol = fara termen. Inainte de `inscriereDeLa` (`programs.application_start`) ciorna se poate face, dar nu se poate trimite. Pe un ciclu de studii se poate aplica la cel mult 3 universitati, cu cel mult 3 specializari la fiecare; finantarea trebuie sa fie una din cele ale programului.
 
 ### Operator si administrator (ADMITERE-92, 93)
 
@@ -94,7 +99,7 @@ Drepturile sunt cele din matricea de la ADMITERE-53. Operatorul = personalul une
 | `GET /api/operator/applications` (si `/:id`) | operator | dosarele trimise la facultatea lui |
 | `POST /api/operator/applications/:id/status` | operator | `{ status, motiv }`: Trimisă → În verificare → Completări cerute / Validată / Respinsă |
 | `GET /api/operator/documents/:id` | operator | un document trimis la facultatea lui |
-| `GET`, `PUT /api/staff/programs` | operator, admin | operatorul schimba doar termenul si starea programelor lui |
+| `GET`, `PUT /api/staff/programs` | operator, admin | operatorul schimba doar `inscriereDeLa`, `termen`, `regulament` (link http/https) si `stare` la programele lui; `inscriereDeLa` si `regulament` se schimba doar daca sunt trimise |
 | `POST /api/staff/programs` | admin | program nou |
 | `GET`, `POST`, `PUT /api/admin/users` | admin | conturi de personal, activare si dezactivare |
 | `GET`, `PUT /api/admin/document-types` | admin | ce documente se cer si marimea maxima |

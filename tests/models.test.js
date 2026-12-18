@@ -56,7 +56,8 @@ test('Educatie: formular partial si mapare', () => {
   assert.equal(e.userId, undefined);
   assert.deepEqual(e.catreBazaDeDate(USER), {
     user_id: USER, study_country: 'RO', high_school: 'Colegiul Exemplu', graduation_year: 2026,
-    track: 'Matematica-informatica', bac_status: 'Promovat', bac_average: 9.25, studied_abroad: false
+    track: 'Matematica-informatica', bac_status: 'Promovat', bac_average: 9.25, studied_abroad: false,
+    levels: { colegiu: null, licenta: null, master: null }
   });
 });
 test('Educatie: medii si ani invalidi respinsi', () => {
@@ -68,6 +69,7 @@ test('Educatie: goluri si zero nu devin date nenule din greseala', () => {
   assert.deepEqual(e.valideaza(), []);
   assert.deepEqual(e.catreBazaDeDate(USER), {
     user_id: USER, study_country: null, high_school: null, graduation_year: null,
-    track: null, bac_status: null, bac_average: null, studied_abroad: false
+    track: null, bac_status: null, bac_average: null, studied_abroad: false,
+    levels: { colegiu: null, licenta: null, master: null }
   });
 });

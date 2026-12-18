@@ -11,6 +11,8 @@ Numele tabelelor si coloanelor sunt cele din ADMITERE-63 sectiunea 7. Structura 
 
 Relatii: `users` 1 la 0..1 `profiles`; `users` 1 la 0..1 `education`; `users` 1 la N `sessions`. Termenele si candidaturile vor fi tabele separate.
 
+Coloanele adaugate pentru ecranele noi (judet, CNP, act de identitate, situatie sociala, niveluri de studii) sunt in `sql/005_figma.sql`.
+
 `locked_until` si `expires_at` folosesc **BIGINT in milisecunde de la epoch**, pentru a permite refolosirea logicii de timp din PR #2. `email_verified` este BOOLEAN in PostgreSQL (nu INTEGER ca in SQLite).
 
 ## Instalare locala (VS Code, Windows)
