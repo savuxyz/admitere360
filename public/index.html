@@ -399,7 +399,8 @@ $('#v-cont-nou').onsubmit = (e) => { e.preventDefault(); const f = e.target; cuB
   f.reset(); arataErori(f, {});
   $('#l-email').value = d.email;
   location.hash = 'autentificare';
-  mesaj('Contul a fost creat. Te poți autentifica.', 'bine');
+  // dupa schimbarea ecranului, care goleste mesajul
+  setTimeout(() => mesaj('Contul a fost creat. Te poți autentifica.', 'bine'), 50);
 }); };
 // nu avem serviciu de e-mail si nici autentificare cu Google; nu pretindem ca am trimis ceva
 $('#v-recuperare').onsubmit = (e) => { e.preventDefault(); mesaj('În varianta demo nu se trimit e-mailuri, deci parola nu poate fi resetată de aici.'); };
