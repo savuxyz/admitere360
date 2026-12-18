@@ -779,6 +779,12 @@ test('ADMITERE-75: pagina are metadata, iar imaginea linkului se deschide', asyn
   // pagina principala trimite spre aplicatie, care sta la /cont
   assert.match(html, /href="\/cont#cont-nou"/);
   assert.match(await (await fetch(base + '/cont')).text(), /id="v-login"/);
+  const iconite = await fetch(base + '/figma/icoane.svg');
+  assert.equal(iconite.headers.get('content-type'), 'image/svg+xml');
+  // fiecare iconita ceruta in pagina exista in fisier
+  const svg = await iconite.text();
+  for (const [, nume] of (await (await fetch(base + '/cont')).text()).matchAll(/\bic\('([\w]+)'/g)) assert.ok(svg.includes(`id="${nume}"`), nume);
+  assert.equal((await fetch(base + '/figma/lipsa.svg')).status, 404);
   const r = await fetch(base + '/og.png');
   assert.equal(r.headers.get('content-type'), 'image/png');
   assert.equal(Buffer.from(await r.arrayBuffer()).subarray(1, 4).toString(), 'PNG');

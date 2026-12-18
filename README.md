@@ -22,7 +22,7 @@ Proiect de echipa la disciplina Instrumente software pentru grupuri de lucru. Ta
 3. Copiezi `.env.example` in `.env` si scrii parola ta de PostgreSQL in cele doua adrese. `.env` nu se urca pe GitHub.
 4. `npm start`, apoi deschizi http://localhost:3000. La prima pornire se creeaza singure tabelele si conturile demo. Opresti serverul cu Ctrl+C.
 
-Pagina principala (`/`) este `public/acasa.html`, iar aplicatia (`/cont`) este `public/index.html`.
+Pagina principala (`/`) este `public/acasa.html`, iar aplicatia (`/cont`) este `public/index.html`. Interfata candidatului urmeaza ecranele de 402px din Figma; iconitele, imaginile si fontul exportate de acolo sunt in `public/figma/` si se servesc la `/figma/...`.
 
 Alt port: `PORT=3001 npm start`. Teste: `npm test`. Pe Windows in PowerShell scrii `npm.cmd` in loc de `npm`.
 

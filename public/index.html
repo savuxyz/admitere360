@@ -19,1182 +19,1120 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="roAdmitere – un singur dosar pentru toate candidaturile">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/figma/inter.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root {
-  color-scheme: light;
-  font-family: Inter, Arial, sans-serif;
-  color: #141414;
-  background: #f5f5f6;
-  --red: #ef343f;
-  --muted: #6f737b;
-  --border: #d7d8db;
-  --surface: #fff;
-  --page: #f5f5f6;
-  --text: #141414;
-  --field: rgba(255,255,255,.96);
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  color: #f4f4f5;
-  background: #15171b;
-  --muted: #aeb3bc;
-  --border: #3a3d44;
-  --surface: #202329;
-  --page: #15171b;
-  --text: #f4f4f5;
-  --field: #292c32;
-}
-:root[data-theme="dark"] .input-wrap input,
-:root[data-theme="dark"] .create-account,
-:root[data-theme="dark"] .custom-checkbox,
-:root[data-theme="dark"] .demo-choice,
-:root[data-theme="dark"] .button-secondary {
-  color: var(--text);
-  background: var(--field);
-}
-* { box-sizing: border-box; }
+/* Masurile si culorile vin din Figma: ecran de 402px, margine 25px */
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url(/figma/inter.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url(/figma/inter-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0326, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113; }
+:root { color-scheme: light; --rosu: #f33338; --gri: #545d6c; --contur: #545d6c42; --deschis: #f5f6f6; --roz: #fcf3f4; --albastru: #0e3486; --cer: #eef2fe; --verde: #216926; }
+* { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-.view-only :is([data-go="register"], .divider, .profile-actions, [data-apply], [data-send], [data-discard], [data-upload], [data-replace], [data-delete]) { display: none !important; }
-.view-only :is(.demo-accounts p, .modifica) { display: none !important; }
-.view-only #profile-summary .profile-actions { display: flex !important; }
-.view-only-note { position: relative; z-index: 1; margin: 0 0 16px; padding: 10px 14px; font-size: 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); }
-body:not(.view-only) .view-only-note { display: none; }
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
-  background: radial-gradient(ellipse at 50% 0, var(--surface), transparent 58%), var(--page);
-  color: var(--text);
-}
-button, input { font: inherit; }
-.page-shell { min-height: 100vh; display: grid; place-items: center; padding: 28px 16px; }
-.card {
-  position: relative;
-  isolation: isolate;
-  width: min(100%, 430px);
-  min-height: 780px;
-  overflow: hidden;
-  padding: 38px 32px 32px;
-  margin: 0;
-  background: var(--surface);
-  border: 1px solid rgba(0,0,0,.04);
-  border-radius: 20px;
-  box-shadow: 0 18px 55px rgba(30,34,45,.09);
-}
-.brand-row, .form-options, .input-wrap, .submit-button, .create-account { display: flex; align-items: center; }
-.brand-row { position: relative; z-index: 1; justify-content: space-between; margin-bottom: 48px; }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  color: var(--text);
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: -.9px;
-  text-decoration: none;
-}
-.brand-mark { color: var(--red); }
-.university-mark { display: grid; width: 30px; height: 30px; place-items: center; color: #31638d; }
-.university-mark svg { width: 26px; height: 26px; }
-.intro { position: relative; z-index: 1; margin-bottom: 32px; }
-h1 {
-  margin: 0 0 13px;
-  font-size: clamp(29px, 7vw, 34px);
-  font-weight: 800;
-  letter-spacing: -1.1px;
-  line-height: 1.15;
-}
-.intro p { margin: 0; color: #555b64; font-size: 15px; line-height: 1.55; }
-.campus-art { position: absolute; z-index: -1; top: -47px; right: -52px; width: 205px; opacity: .46; pointer-events: none; }
-.campus-art svg { display: block; width: 100%; height: auto; }
-.art-wash { fill: #f8c4c6; }
-.msg {
-  position: relative;
-  z-index: 1;
-  padding: 9px 12px;
-  margin: -13px 0 14px;
-  color: #bd2832;
-  font-size: 13px;
-  line-height: 1.45;
-  border: 1px solid #f3c2c5;
-  border-radius: 9px;
-  background: #fff7f7;
-}
-.msg.ok { color: #176942; border-color: #b7dfca; background: #f1fbf5; }
-.f { margin: 0 0 13px; }
-.input-wrap {
-  position: relative;
-  height: 48px;
-  gap: 14px;
-  padding: 0 16px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: rgba(255,255,255,.96);
-  transition: border-color .16s ease, box-shadow .16s ease;
-}
-.input-wrap:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px rgba(239,52,63,.1); }
-.input-wrap.has-error { border-color: var(--red); }
-.field-icon { flex: 0 0 20px; width: 20px; height: 20px; color: #747b84; }
-.input-wrap input {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  color: #17191c;
-  font-size: 14px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-}
-.input-wrap input::placeholder { color: #91959c; opacity: 1; }
-.visibility-toggle {
-  flex: 0 0 25px;
-  width: 25px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  color: #68717b;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.visibility-toggle svg { width: 22px; height: 22px; }
-.err { min-height: 0; margin: 0; color: #c62832; font-size: 12px; line-height: 1.35; }
-.err:not(:empty) { min-height: 17px; padding: 4px 2px 0; }
-.form-options { justify-content: space-between; gap: 12px; margin: 14px 0 34px; font-size: 13px; }
-.remember-option { position: relative; display: inline-flex; align-items: center; gap: 9px; color: #555b64; cursor: pointer; user-select: none; }
-.remember-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.custom-checkbox {
-  display: grid;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  place-items: center;
-  border: 1.5px solid #c7c9cd;
-  border-radius: 5px;
-  background: #fff;
-}
-.custom-checkbox svg { width: 14px; height: 14px; color: #fff; opacity: 0; }
-.remember-option input:checked + .custom-checkbox { border-color: var(--red); background: var(--red); }
-.remember-option input:checked + .custom-checkbox svg { opacity: 1; }
-.remember-option input:focus-visible + .custom-checkbox { outline: 3px solid rgba(239,52,63,.25); outline-offset: 2px; }
-.text-link { color: var(--red); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.text-link:hover { text-decoration: underline; }
-.submit-button {
-  width: 100%;
-  height: 48px;
-  justify-content: center;
-  gap: 12px;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  border: 0;
-  border-radius: 11px;
-  background: var(--red);
-  cursor: pointer;
-  transition: background .16s ease, transform .16s ease;
-}
-.submit-button:hover { background: #d92532; }
-.submit-button:active { transform: translateY(1px); }
-.submit-button:disabled { background: #cfd0d3; cursor: wait; }
-.submit-button svg { width: 19px; height: 19px; }
-.divider { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 17px; margin: 31px 0 28px; color: #17191c; font-size: 14px; }
-.divider span:first-child, .divider span:last-child { height: 1px; background: #777b80; }
-.create-account {
-  position: relative;
-  z-index: 1;
-  height: 48px;
-  justify-content: center;
-  gap: 12px;
-  color: #17191c;
-  font-size: 14px;
-  font-weight: 700;
-  border: 1px solid #d5d6d9;
-  border-radius: 11px;
-  background: rgba(255,255,255,.92);
-  text-decoration: none;
-}
-.create-account:hover { border-color: #aaaeb4; background: #fafafa; }
-.create-account svg { width: 21px; height: 21px; color: #5d6570; }
-.benefits { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 48px 0 0; padding: 0; list-style: none; }
-.benefits li { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 10px; color: #545a62; font-size: 12px; line-height: 1.45; text-align: center; }
-.benefits svg { width: 27px; height: 27px; color: var(--red); }
-.demo-accounts { position: relative; z-index: 1; margin: 24px 0 0; color: #555b64; font-size: 12px; }
-.demo-accounts summary { width: fit-content; cursor: pointer; }
-.demo-choices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-.demo-choice, .button-secondary {
-  min-height: 36px;
-  padding: 7px 10px;
-  color: #41464e;
-  font-size: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #fff;
-  cursor: pointer;
-}
-.demo-choice:hover, .button-secondary:hover { border-color: #aeb2b8; }
-.demo-note { position: relative; z-index: 1; margin: 12px 0 0; color: #777b82; font-size: 11px; text-align: center; }
-.bottom-wave { position: absolute; z-index: 0; right: -15%; bottom: -57px; left: -15%; height: 130px; border-radius: 50% 50% 0 0 / 34% 45% 0 0; background: linear-gradient(165deg,rgba(255,222,224,.86),rgba(250,168,174,.74)); transform: rotate(-2deg); pointer-events: none; }
-.account-heading { margin: 0 0 9px; }
-.account-email { position: relative; z-index: 1; margin: 0 0 8px; overflow-wrap: anywhere; }
-.muted { color: var(--muted); font-size: 14px; }
-.account-role { position: relative; z-index: 1; color: var(--red); font-size: 13px; font-weight: 700; }
-.account-info { position: relative; z-index: 1; margin: 24px 0; }
-.button-secondary { position: relative; z-index: 1; min-height: 44px; padding: 10px 16px; font-size: 14px; }
-.theme-toggle {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-  cursor: pointer;
-}
-.theme-toggle svg { width: 20px; height: 20px; }
-.profile-card { width: min(100%, 720px); min-height: 780px; }
-.profile-card .brand-row { margin-bottom: 24px; }
-.profile-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.steps { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 28px; }
-.step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-.step-number {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  flex: 0 0 28px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-}
-.step.active, .step.done { color: var(--text); }
-.step.active .step-number { color: #fff; border-color: var(--red); background: var(--red); }
-.step.done .step-number { color: #176942; border-color: #b7dfca; background: #f1fbf5; }
-.profile-form { position: relative; z-index: 1; }
-.profile-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
-.profile-form .f { margin-bottom: 11px; }
-.profile-form select {
-  width: 100%;
-  height: 100%;
-  color: var(--text);
-  border: 0;
-  outline: 0;
-  background: transparent;
-}
-.profile-actions { display: flex; gap: 10px; margin-top: 18px; }
-.profile-actions .submit-button { flex: 1; }
-.profile-actions .button-secondary { min-width: 190px; }
-.summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.summary-item { padding: 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--field); }
-.summary-item strong { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
-/* ADMITERE-87: pasul Documente, dupa macheta din Figma */
-.doc-intro { position: relative; z-index: 1; margin: 0 0 16px; color: var(--muted); font-size: 14px; }
-.doc-group { position: relative; z-index: 1; margin: 0 0 16px; padding: 14px; border: 1px solid #f4c9cc; border-radius: 14px; background: #fff6f6; }
-.doc-group.optional { border-color: #cdd9f3; background: #f5f8ff; }
-.doc-group.specific { border-color: var(--border); background: var(--field); }
-.doc-group-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
-.doc-group-head .dot { width: 22px; height: 22px; flex: 0 0 22px; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 800; border-radius: 50%; background: var(--red); }
-.doc-group.optional .dot { background: #1f3f8f; }
-.doc-group.specific .dot { background: var(--muted); }
-.doc-group-head h2 { margin: 0; font-size: 15px; }
-.doc-group-head p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
-.doc-type { padding: 10px 12px; margin-top: 8px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
-.doc-type-head { display: flex; align-items: center; gap: 10px; }
-.doc-type-head svg { width: 22px; height: 22px; flex: 0 0 22px; color: var(--muted); }
-.doc-type-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; }
-.doc-type-name small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
-.doc-type-name .req { color: var(--red); }
-.doc-file { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0 32px; font-size: 13px; }
-.doc-file .file-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
-.doc-file .file-name small { color: var(--muted); }
-.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; font-weight: 700; border-radius: 999px; white-space: nowrap; }
-.badge.ok { color: #176942; background: #e6f6ec; }
-.badge.missing, .badge.rejected { color: #b4232c; background: #fde8e9; }
-.badge.review { color: #8a5a00; background: #fff3d6; }
-.doc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.link-button { min-height: 32px; padding: 4px 10px; color: var(--text); font: inherit; font-size: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; }
-.link-button:hover { border-color: #aeb2b8; }
-a.link-button { display: inline-flex; align-items: center; text-decoration: none; }
-.link-button.danger { color: #b4232c; }
-.link-button.primary { color: var(--red); border-color: #f2a7ac; }
-.link-button:disabled { opacity: .5; cursor: wait; }
-.doc-type .err:not(:empty) { margin-left: 32px; }
-.doc-warning { margin: 6px 0 0 32px; color: #8a5a00; font-size: 12px; }
-.missing-list { margin: 6px 0 0; padding-left: 18px; }
-.missing-list button { padding: 0; color: inherit; font: inherit; text-decoration: underline; border: 0; background: none; cursor: pointer; }
-:root[data-theme="dark"] .doc-group { border-color: #5b2a2e; background: #2a1e21; }
-:root[data-theme="dark"] .doc-group.optional { border-color: #2d3b5e; background: #1d2433; }
-:root[data-theme="dark"] .doc-group.specific { border-color: var(--border); background: var(--field); }
-:root[data-theme="dark"] .badge.ok { color: #8fe0b0; background: #173325; }
-:root[data-theme="dark"] .badge.missing, :root[data-theme="dark"] .badge.rejected { color: #ffb3b8; background: #3d1d21; }
-:root[data-theme="dark"] .badge.review { color: #ffd98a; background: #3a2f12; }
-@media (max-width: 480px) {
-  .doc-file { margin-left: 0; }
-  .doc-type .err:not(:empty), .doc-warning { margin-left: 0; }
-}
-.tabs, .filters { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
-.tabs button, .filters button { min-height: 40px; padding: 8px 16px; color: var(--text); font-size: 14px; font-weight: 700; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
-.tabs button[aria-current], .filters button[aria-pressed="true"] { color: #fff; border-color: #d0142c; background: #d0142c; }
-.list-item { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; margin: 0 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--field); }
-.list-item > div { flex: 1 1 240px; min-width: 0; }
-.list-item h2 { margin: 0; font-size: 15px; }
-.list-item p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-.list-item .missing-list { color: var(--text); font-size: 13px; }
-.search-wrap { margin-bottom: 14px; }
-.staff-form { margin: 0 0 20px; }
-.staff-form h2 { margin: 0 0 12px; font-size: 16px; }
-.card .input-wrap { background: var(--field); }
-.profile-card .input-wrap input { color: var(--text); }
-.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid rgba(239,52,63,.3); outline-offset: 3px; }
-@media (max-width: 480px) {
-  body { background: var(--page); }
-  .page-shell { display: block; min-height: 100svh; padding: 0; }
-  .card { width: 100%; min-height: 100svh; padding: 30px 24px 28px; border: 0; border-radius: 0; box-shadow: none; }
-  .profile-form-grid, .summary-grid { grid-template-columns: 1fr; }
-  .steps { gap: 4px; }
-  .step { flex-direction: column; text-align: center; }
-  .profile-actions { flex-direction: column-reverse; }
-  .profile-actions .button-secondary { width: 100%; }
-  .profile-actions .submit-button { flex: 0 0 auto; }
-  .brand-row { margin-bottom: 48px; }
-  .benefits { margin-top: 42px; }
-}
-@media (max-width: 360px) {
-  .card { padding-right: 19px; padding-left: 19px; }
-  .form-options { font-size: 12px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
-}
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-font-smoothing: antialiased; font: 500 14px/1.52 Inter, Arial, sans-serif; color: #000; background: var(--deschis); }
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; padding: 0; background: none; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+button:disabled { cursor: default; }
+img, svg { display: block; flex: none; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+:focus-visible { outline: 2px solid var(--albastru); outline-offset: 2px; }
+h1:focus { outline: 0; }
+.ascuns { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ecran { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 402px; min-height: 100dvh; margin: 0 auto; padding: 0 25px; overflow-x: clip; background: #fff; }
+.ecran > * { position: relative; }
+h1 { font-size: 32px; font-weight: 800; line-height: 39px; }
+h2, .t20 { font-size: 20px; font-weight: 800; line-height: 24px; }
+h3, .t16 { font-size: 16px; font-weight: 800; line-height: 19px; }
+.sub { margin-top: 11px; color: var(--gri); max-width: 239px; }
+.mic { font-size: 12px; line-height: 1.52; color: var(--gri); }
+.ecran > .fundal { position: absolute; max-width: none; opacity: .64; object-fit: cover; pointer-events: none; }
+/* valul sta la baza ecranului, in spatele continutului */
+.val { position: absolute !important; left: 0; right: 0; bottom: 0; height: 134px; opacity: .53; background: url(/figma/val.webp) center / cover; pointer-events: none; }
+.spatiu { flex: 1; min-height: 25px; }
+.logo { display: block; overflow: hidden; width: 194px; height: 70px; }
+.logo img { width: 108.57%; height: 100%; margin-left: -8.57%; max-width: none; }
+
+/* butoane */
+.b { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; height: 46px; border-radius: 10px; font-size: 16px; font-weight: 600; line-height: 19px; color: #fff; background: var(--rosu); }
+.b:disabled { opacity: .6; }
+.b.gri { height: 43px; background: var(--gri); }
+.b.alb { height: 45px; color: #000; background: #fff; border: 1px solid var(--contur); }
+.mini { display: inline-flex; align-items: center; justify-content: center; gap: 5.5px; height: 23px; padding: 0 10px; border: 1px solid var(--rosu); border-radius: 5px; font-size: 8px; font-weight: 600; line-height: 10px; color: var(--rosu); background: #fff; }
+.mini.plin { color: #fff; background: var(--rosu); }
+.doua { display: flex; gap: 16px; padding-bottom: 66px; }
+.doua .alb { flex: 150; width: 0; } .doua .b:last-child { flex: 186; width: 0; }
+
+/* autentificare, cont nou, recuperare parola */
+.camp { position: relative; display: flex; align-items: center; height: 40px; border: 1.5px solid var(--contur); border-radius: 10px; color: var(--gri); }
+.camp > svg { position: absolute; left: 14px; } .camp > svg[width="20"] { left: 16px; }
+.camp input { width: 100%; height: 100%; padding: 0 45px 0 56px; border: 0; border-radius: 9px; outline-offset: 1px; font-size: 14px; font-weight: 600; color: #000; background: none; }
+.camp label { position: absolute; left: 56px; display: flex; align-items: center; gap: 2px; font-weight: 600; line-height: 17px; color: #545d6c99; pointer-events: none; opacity: 0; }
+.camp input:placeholder-shown + label { opacity: 1; }
+.camp label svg, .stea { color: var(--rosu); }
+.camp button { position: absolute; right: 14px; }
+.er { position: absolute; left: 0; top: 100%; display: flex; gap: 3px; margin-top: 1px; font-size: 8px; line-height: 10px; color: var(--rosu); }
+.f:has([aria-invalid=true]) :is(input, select), .camp:has([aria-invalid=true]) { border-color: var(--rosu); }
+#v-login .camp { height: 44px; border-width: 1px; background: #fff; } #v-login .camp + .camp { margin-top: 10px; }
+#v-login .camp > svg { left: 19px; } #v-login .camp > svg[width="20"] { left: 21px; }
+#v-login .camp :is(input, label) { font-size: 14px; } #v-login .camp input { padding-left: 61px; } #v-login .camp label { left: 61px; }
+#v-login .camp button { right: 16px; } #v-login .camp .er { margin-top: 6px; }
+#v-login:has(input:placeholder-shown) .b[type=submit] { background: var(--contur); }
+.bifa { display: flex; align-items: flex-start; gap: 10px; color: var(--gri); cursor: pointer; }
+.bifa input { appearance: none; flex: none; width: 20px; height: 20px; margin-top: 1px; border: 1px solid var(--gri); border-radius: 5px; background: #fff; cursor: pointer; }
+.bifa input:checked { border-color: var(--rosu); background: var(--rosu) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.3 2.7 2.7L12 5.4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%; }
+.link { font-weight: 700; color: var(--rosu); }
+.sau { display: flex; align-items: center; gap: 21px; color: var(--gri); }
+.sau::before, .sau::after { content: ''; flex: 1; height: 1px; background: var(--gri); }
+.insigne { display: flex; justify-content: space-between; padding: 0 2px; font-size: 12px; line-height: 1.52; color: var(--gri); }
+.insigne div { display: flex; flex-direction: column; align-items: center; gap: 13px; width: 84px; text-align: center; white-space: nowrap; } .insigne svg { color: var(--rosu); }
+.demo { margin: 20px 0 10px; padding: 12px 15px; border: 1px solid var(--contur); border-radius: 10px; background: #fff; font-size: 12px; }
+.demo summary { font-weight: 700; } .demo div { display: grid; gap: 8px; margin: 10px 0 6px; } .demo button { height: 36px; font-size: 14px; }
+
+/* antetul si meniul de jos */
+.antet { display: flex; align-items: center; height: 129px; padding-top: 59px; }
+.antet .clopot { position: relative; width: 29px; height: 29px; margin: -1px 25px 0 auto; color: #141b34; }
+.clopot svg { position: absolute; left: -1px; top: 0; } .clopot svg + svg { left: 7px; top: 22px; }
+.clopot b { position: absolute; left: 14px; top: -3px; display: grid; place-items: center; width: 11px; height: 11px; border-radius: 50%; font-size: 6px; line-height: 1; color: #fff; background: var(--rosu); }
+.avatar { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; font-size: 20px; font-weight: 700; line-height: 24px; color: #fff; background: #dd424a; }
+.meniu { position: sticky !important; bottom: 0; z-index: 3; display: flex; justify-content: space-between; height: 86px; margin: 0 -25px; padding: 13px 25px 0; border-top: 1px solid #a9aeb5; background: #fff; }
+.meniu a { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 37px; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.meniu [aria-current] { font-weight: 700; color: var(--rosu); }
+.cu-meniu > .val { position: sticky !important; bottom: 86px; flex: none; margin: -134px -25px 0; z-index: 0; }
+.ecran form > * { position: relative; }
+.cu-meniu > .corp { flex: 1; z-index: 1; padding-bottom: 62px; } .cu-meniu > .fundal + .corp { padding-bottom: 42px; }
+
+/* cutii de mesaj */
+.cutie { display: flex; align-items: center; gap: 21px; min-height: 62px; padding: 10px; border-radius: 10px; background: var(--roz); }
+.cutie > svg { color: var(--rosu); } .cutie b { display: block; font-size: 14px; } .cutie p { color: #000; } .cutie p.mic { color: var(--gri); }
+.cutie.info { min-height: 50px; gap: 22px; padding: 10px 23px; margin: 0 -5px; font-size: 10px; color: var(--albastru); background: var(--cer); } .cutie.info :is(svg, p) { color: inherit; }
+.cutie.bine { min-height: 74px; background: #ebfaeb; } .cutie.bine svg { color: #2bb54f; }
+.cutie ul { padding: 4px 0 0 16px; } .cutie li button { text-align: left; text-decoration: underline; }
+#mesaj { position: fixed; z-index: 9; left: 50%; bottom: 100px; width: min(352px, 100vw - 32px); transform: translateX(-50%); box-shadow: 0 8px 28px #141b3433; }
+
+/* cardurile */
+.card { border: 1px solid var(--contur); border-radius: 10px; background: #fff; }
+.progres { min-height: 219px; margin-top: 43px; padding: 25px 23px 23px 20px; border-radius: 15px; }
+.progres > div:first-child { display: flex; justify-content: space-between; padding: 0 3px; }
+.bara { overflow: hidden; height: 25px; margin: 18px 0 10px; border-radius: 20px; background: #eaebf0; } .bara i { display: block; height: 100%; border-radius: inherit; background: var(--rosu); }
+.progres p { padding-left: 3px; color: var(--gri); } .progres .b { margin-top: 24px; }
+.rand { display: flex; align-items: center; gap: 22px; min-height: 52px; margin-top: 10px; padding: 0 17px 0 18px; font-weight: 700; } .rand > svg:first-child { color: var(--rosu); } .rand span { flex: 1; }
+.rand em { padding: 0 10px; border-radius: 20px; font-style: normal; color: #fff; background: var(--rosu); }
+.etape { position: relative; min-height: 422px; margin: 24px 0 38px; padding: 23px 0 20px; border-radius: 15px; overflow: hidden; list-style: none; }
+.etape::before { content: ''; position: absolute; left: 43px; top: 64px; height: 290px; width: 1px; background: var(--contur); }
+.etape a { position: relative; display: block; height: 63px; padding: 0 50px 0 86px; }
+.etape li:not(:last-child) a::after { content: ''; position: absolute; left: 43px; right: 0; bottom: 10px; height: 1px; background: var(--contur); }
+.nr { display: grid; place-items: center; flex: none; width: 41px; height: 41px; border: 1px solid #c9ccd1; border-radius: 50%; font-size: 16px; font-weight: 800; line-height: 19px; background: var(--deschis); }
+.etape .nr { position: absolute; z-index: 1; left: 23px; top: 0; } .etape a > svg { position: absolute; right: 18px; top: 12px; } .etape a > svg[width="24"] { right: 16px; top: 9px; }
+.etape .mic { margin-top: 4px; }
+:is(.gata .nr, .nr.curent) { border: 0; color: #fff; background: var(--rosu); } .v { color: #2bb54f; }
+
+/* pasii dosarului */
+.titlu-pas { display: flex; align-items: center; gap: 23px; height: 24px; margin-top: 81px; } .titlu-pas p { position: relative; top: 2px; }
+.pasi { position: relative; display: flex; align-items: center; height: 41px; margin: 29px 0 44px; } .pasi + h1 + .info { margin-top: 3px; }
+.pasi > span { position: relative; z-index: 1; display: block; flex: none; } .pasi .nr:not(.curent) { width: 38px; height: 38px; }
+.pasi small { position: absolute; left: 50%; top: calc(50% + 25px); width: 46px; transform: translateX(-50%); font-size: 7.534px; line-height: 1.52; text-align: center; color: var(--gri); }
+.pasi i { flex: 1; height: .5px; margin: 0 -4px; background: var(--contur); } .pasi i.verde { height: 1px; background: var(--verde); } .pasi i.trece { height: 1px; background: linear-gradient(90deg, var(--verde) 20px, var(--rosu) 20px); } .pasi i.prima { height: 1px; background: linear-gradient(90deg, var(--rosu) 70%, var(--gri) 70%); }
+.pasi + h1 { margin-top: 0; }
+
+/* formulare */
+.grup { margin: 29px -5px 0; padding: 18px 11px; } .grup + .grup { margin-top: 27px; }
+.grup h2 { display: flex; align-items: center; gap: 19px; } .grup h2 svg { color: #141b34; } .grup .grila + h2 { margin-top: 32px; }
+.grup:last-of-type { padding-bottom: 27px; } .grila { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; margin-top: 22px; } .grup .grila + h2 + .grila { margin-top: 16px; } .lat { grid-column: 1 / -1; }
+.f { position: relative; min-width: 0; }
+.f label { display: flex; gap: 2px; margin-bottom: 4px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--gri); }
+.f :is(input, select) { appearance: none; width: 100%; height: 40px; padding: 0 15px; border: 1px solid var(--contur); border-radius: 10px; font-size: 12px; background: #fff; }
+.f select { padding-right: 34px; text-overflow: ellipsis; background: #fff url(/figma/jos.svg) right 15px center / 12px no-repeat; }
+.f input[type=date] { padding-right: 12px; } .f input::-webkit-date-and-time-value { text-align: left; }
+.f input::-webkit-calendar-picker-indicator { width: 16px; height: 16px; padding: 0; background: url(/figma/calendar.svg) center / contain no-repeat; }
+.f .er { margin-top: 2px; }
+:disabled { opacity: 1; } .f :disabled { -webkit-text-fill-color: #000; }
+.b.gri { margin-top: 21px; } #f-studii .b.gri { margin-top: 17px; } #f-social .b.gri { margin-top: 29px; } #f-personale .spatiu { min-height: 46px; }
+.mare .f { margin-top: 16px; } .mare .f label { margin-bottom: 7px; font-size: 14px; line-height: 21px; color: #000; } .mare .f :is(input, select) { height: 41px; font-size: 16px; font-weight: 600; } .mare .f select { background-size: 13px; }
+.studiu { margin-top: 16px; } .studiu > summary { display: flex; align-items: center; gap: 19px; height: 78px; padding: 0 15px 0 18px; } .studiu > summary > svg:first-child { color: #141b34; } .studiu > summary > div { flex: 1; min-width: 0; }
+.studiu .mic { margin-top: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .studiu > div { padding: 0 18px 20px; }
+.studiu[open] > summary .inchis, .studiu:not([open]) > summary .deschis { display: none; }
+.bac { margin: 25px -1px 0 -3px; border-width: .5px; } .bac > summary { gap: 18px; padding-left: 14px; } .bac > summary > svg:first-child { color: var(--rosu); } .bac:not([open]) { background: linear-gradient(90deg, #f3333814, #545d6c0f); }
+.bac .linie { display: flex; align-items: center; justify-content: space-between; } .bac .sageata { color: #141b34; } .bac[open] .sageata { rotate: 180deg; } .bac .f:first-child { margin-top: 4px; }
+.et { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 0 10px; border-radius: 10px; font-size: 12px; font-weight: 700; line-height: 19px; color: var(--verde); background: #dcf6dc; }
+.zona { position: relative; display: flex; align-items: center; justify-content: center; gap: 21px; width: 100%; min-height: 80px; margin-top: 29px; padding: 10px 24px; border: 2px dashed #f3333878; border-radius: 10px; font-size: 16px; font-weight: 800; line-height: 19px; color: var(--rosu); background: var(--roz); overflow-wrap: anywhere; } .zona svg { rotate: -90deg; }
+.zona select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .zona:has(select:focus-visible) { outline: 2px solid var(--albastru); }
+.raspuns { min-height: 111px; margin: 17px 0; padding: 10px 12px 12px; } .raspuns b { display: block; margin-bottom: 8px; } .raspuns label { display: flex; align-items: center; gap: 9px; font-size: 12px; line-height: 23.4px; }
+.raspuns input { appearance: none; width: 15px; height: 15px; margin: 0; border: 1px solid var(--contur); border-radius: 50%; } .raspuns input:checked { border: 4px solid #fff; box-shadow: 0 0 0 1px #2859d3; background: #2859d3; }
+.categorii { margin-top: 9px; padding: 9px 20px 15px; } .categorii label:nth-child(n + 4) { align-items: flex-start; } .categorii label { display: flex; align-items: center; gap: 24px; min-height: 55px; padding: 8px 5px; font-size: 12px; line-height: 1.95; } .categorii label + label { border-top: 1px solid var(--contur); }
+.com { appearance: none; flex: none; position: relative; width: 47px; height: 24px; margin: 0; border-radius: 20px; background: var(--contur); cursor: pointer; } .com::before { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; } .com:checked { background: var(--rosu); } .com:checked::before { left: 26px; }
+
+/* documente */
+.docs { margin: 18px -9px 0; padding: 0 8px 11px; border-radius: 10px; background: var(--roz); } .docs + .docs { margin-top: 30px; } .docs .cutie { min-height: 71px; background: none; } .docs .cutie .mic { font-size: 10px; } .docs.special { background: var(--cer); } .docs.special .cutie svg { color: var(--albastru); } .docs.alte { padding-top: 8px; background: var(--deschis); }
+.doc { position: relative; display: flex; align-items: center; gap: 12px; min-height: 57px; margin-top: 4px; padding: 10px; border-radius: 10px; background: #fff; } .docs .cutie + .doc { margin-top: 5px; }
+.doc > svg { padding: 5px; box-sizing: content-box; border-radius: 20px; color: #141b34; background: var(--deschis); }
+.doc p { flex: 1; min-width: 0; font-size: 10.625px; font-weight: 700; line-height: 16px; } .doc small { display: block; margin-top: 7px; font-size: 8.854px; font-weight: 500; line-height: 13.5px; color: var(--gri); overflow-wrap: anywhere; } .doc p svg { display: inline; margin-left: 3px; vertical-align: 5px; color: var(--rosu); } .doc .gresit { color: var(--rosu); }
+.doc p span { white-space: nowrap; }
+.stare { display: inline-flex; align-items: center; justify-content: center; gap: 3.9px; min-width: 58px; height: 18px; padding: 0 6px; border-radius: 6.4px; font-size: 7.733px; font-weight: 700; line-height: 1; color: #05ad51; background: #e0f8e9; white-space: nowrap; } .stare.rea { color: var(--rosu); background: var(--roz); } button.stare { height: 21px; border: .644px solid var(--rosu); }
+.special button.stare { min-width: 74px; height: 27px; gap: 5px; border: .822px solid var(--albastru); border-radius: 8.2px; font-size: 9.867px; color: var(--albastru); background: #fff; }
+.mai summary { color: #141b34; } .mai div { position: absolute; z-index: 2; right: 8px; top: 42px; min-width: 130px; padding: 6px; border: 1px solid var(--contur); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px #141b3426; } .mai :is(a, button) { display: block; width: 100%; padding: 8px 10px; font-size: 12px; font-weight: 600; text-align: left; } .mai .sterge { color: var(--rosu); }
+
+/* confirmare */
+.verif { margin-top: 8px; } .verif summary { display: flex; align-items: center; gap: 17px; height: 59px; padding: 0 20px 0 16px; color: #141b34; } .verif summary b { flex: 1; font-size: 20px; font-weight: 800; color: #000; } .verif dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 17px 18px; font-size: 12px; } .verif dt { font-weight: 700; color: var(--gri); } .verif dd { margin: 0; overflow-wrap: anywhere; } .verif[open] .sageata { rotate: 180deg; }
+
+/* programe si candidaturi */
+.cauta { position: relative; margin: 11px -1px 26px 0; color: var(--gri); } .cauta svg { position: absolute; left: 16px; top: 11px; } .cauta input { width: 100%; height: 40px; padding: 0 15px 0 45px; border: 1px solid var(--contur); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--gri); background: none; appearance: none; } .cauta input::placeholder { color: inherit; opacity: 1; }
+.filtre { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 15px; } .filtre button { height: 35px; padding: 0 13px; border: 2px solid var(--contur); border-radius: 20px; font-weight: 700; color: var(--gri); } .filtre button:first-child { min-width: 73px; } .filtre [aria-pressed=true] { border-color: var(--rosu); color: var(--rosu); background: var(--roz); }
+.prog { position: relative; margin-bottom: 13px; border-width: 1.5px; } .prog summary { display: block; padding: 13.5px 45px 14px 80px; border-radius: 10px; } .rotund { position: absolute; left: 14.5px; top: 10.5px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #3d618b; background: var(--deschis); }
+.prog p { margin-top: 7px; font-weight: 600; line-height: 17px; color: var(--gri); } .prog .unde { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 10.265px; font-weight: 700; line-height: 15.6px; } .unde svg + span + svg { margin-left: 13px; }
+.semn { position: absolute; right: 9px; top: 14.5px; color: var(--gri); } .semn[aria-pressed=true] { color: var(--rosu); }
+.perioada { position: relative; padding: 13px 45px 18px 80px; font-size: 14px; font-weight: 600; line-height: 17px; color: var(--gri); } .perioada b { display: block; margin: 7px 0 13px; font-size: 10.265px; line-height: 15.6px; } .perioada a { display: inline-flex; align-items: center; gap: 8px; color: #2859d3; } .perioada a svg { rotate: 180deg; } .perioada .rotund { left: 18.5px; top: 13px; width: 40px; height: 40px; }
+.taburi { display: flex; justify-content: space-between; margin: 18px 0 38px; } .taburi button { width: 99px; height: 36px; border: 1.5px solid var(--contur); border-radius: 10px; font-weight: 600; line-height: 17px; color: var(--gri); background: #fff; } .taburi [aria-pressed=true] { width: 94px; border: 0; font-weight: 700; color: #fff; background: var(--rosu); }
+.cand { margin-bottom: 10px; } .cand summary { padding: 13.5px 70px 13px 78.5px; } .cand summary > svg { position: absolute; right: 18px; top: 66px; transition: rotate .15s; } .cand[open] summary > svg { rotate: 90deg; }
+.cand .et { display: flex; width: fit-content; margin-top: 10px; border-radius: 5px; line-height: 28px; } .et.lucru { color: #e3641c; background: #fde8b7; } .et.rau { color: var(--rosu); background: var(--roz); } .et.gri { color: var(--gri); background: var(--deschis); }
+.cand .la { margin-top: 5px; font-size: 12px; line-height: 18.24px; } .cand .proc { margin-top: 11px; font-size: 12px; font-weight: 700; line-height: 18.24px; } .cand .bara { height: 8px; width: 221px; max-width: none; margin: 5px 0 0; border-radius: 50px; background: var(--contur); }
+.mai-mult { padding: 0 18px 16px 77.5px; } .mai-mult p, .mai-mult ul { margin: 0 0 10px; padding: 0; font-size: 12px; line-height: 18px; } .mai-mult ul { padding-left: 16px; } .mai-mult li button { text-align: left; text-decoration: underline; } .mai-mult div { display: flex; flex-wrap: wrap; gap: 8px; } .mai-mult .mini { height: 32px; padding: 0 14px; font-size: 12px; }
+.gol { padding: 20px 0; color: var(--gri); }
+
+/* depunerea */
+.ciclu { position: relative; min-height: 178px; margin-top: 18px; padding: 13.5px 20px 12px 78.5px; border-width: 1.5px; } .ciclu .rotund { color: var(--rosu); background: var(--roz); } .ciclu p { margin-top: 7px; font-weight: 600; line-height: 17px; color: var(--gri); } .ciclu p + p { max-width: 204px; margin: 9px 0 13px; font-size: 10px; font-weight: 500; line-height: 15.2px; } .ciclu .mini { width: 93px; }
+.uni { margin-top: 18px; padding: 10.5px 14.5px 12px; border-width: 1.5px; } .uni header { display: flex; align-items: center; gap: 13px; } .uni header b { flex: 1; color: var(--gri); } .patrat { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 5px; color: #545d6c66; background: var(--deschis); }
+.uni header em { padding: 2.5px 5px; border-radius: 5px; font-size: 6px; font-style: normal; font-weight: 700; line-height: 9px; color: var(--gri); background: var(--deschis); }
+.lista { margin: 15px 0 0; padding: 0; list-style: none; } .lista li { display: flex; align-items: center; gap: 6px; min-height: 23px; margin-bottom: 5px; padding: 0 17px 0 24px; border-radius: 2px; font-size: 7.257px; line-height: 11px; background: var(--deschis); } .lista li span:first-of-type { flex: 133; } .lista li span:nth-of-type(2) { flex: 150; } .lista li span:last-of-type { flex: none; text-transform: uppercase; }
+.uni footer { display: flex; align-items: center; justify-content: space-between; margin: 12px -14.5px 0; padding: 8px 14.5px 0; border-top: 1px solid var(--contur); font-size: 8.4px; color: #545d6c99; }
+.bloc { margin-top: 21px; border-width: 1.5px; } .bloc > header { position: relative; padding: 12.5px 17px 9px 43.5px; border-bottom: 1px solid var(--contur); } .bloc > header > svg, .bloc > header > i { position: absolute; left: 17.5px; top: 16px; color: #2bb54f; } .bloc > header > i { width: 15px; height: 15px; border: 1px solid #2859d3; border-radius: 50%; background: radial-gradient(#2859d3 4.5px, #fff 5px); } .bloc > header b { display: block; } .bloc > header p { margin-top: 5px; font-size: 10px; line-height: 15.2px; color: var(--gri); }
+.bloc .f { margin: 0; } .bloc .f label { margin-bottom: 7px; font-size: 10px; font-weight: 500; line-height: 15px; } .bloc .f select { height: 32px; } .bloc > .campuri { display: grid; gap: 22px; padding: 15px 17.5px 19px; }
+.spec { margin: 9px 7.5px 0; padding: 13px 13px 13px 16px; border-radius: 10px; background: var(--deschis); } .spec .f select { background-color: var(--deschis); } .spec > b { display: flex; justify-content: space-between; } .spec .f { margin-top: 20px; } .spec .doi { display: grid; grid-template-columns: 123fr 172fr; gap: 0 10px; } .spec .doi .f:nth-child(2) select { font-size: 8px; padding-right: 30px; } .spec .doi .f + .f + .f { grid-column: 2; margin-top: 6px; } .nota { display: flex; align-items: center; gap: 4px; margin: 3px 0 0 41.500%; font-size: 5.814px; line-height: 9px; color: var(--gri); }
+.optiune { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 29px; margin-top: 18px; border: 1px solid #2859d3; border-radius: 10px; font-size: 10px; color: #2859d3; background: var(--cer); } .spec-noua { display: flex; align-items: center; gap: 5px; height: 18px; margin: 9px 9px 11px auto; padding: 0 10px; border: .62px solid var(--rosu); border-radius: 6.2px; font-size: 6.197px; color: var(--rosu); background: var(--roz); }
+.jos-dreapta { display: flex; justify-content: flex-end; gap: 6px; margin: 12px 1px 0; } .jos-dreapta .plin { width: 121px; padding: 0 5px; }
+.prev { margin-top: 19px; padding: 10.5px 14px 17px 15px; border-width: 1.5px; } .prev header { display: flex; align-items: center; gap: 27px; font-size: 16px; font-weight: 800; color: var(--gri); } .prev h3 { margin-top: 16px; font-size: 12px; font-weight: 700; line-height: 18px; } .prev .text, .prev .bifa { max-width: 290px; } .prev .text { margin-top: 5px; font-size: 7.098px; line-height: 10.8px; color: var(--gri); }
+.prev .lista { margin-top: 12px; } .prev .lista li { padding-left: 6px; touch-action: none; } .prev .lista button { display: flex; width: 14px; margin-right: 4px; cursor: grab; } .prev .lista button svg + svg { margin-left: -7px; } .lista .tras { background: var(--cer); }
+.prev .ac { display: flex; gap: 1px; margin-top: 18px; font-size: 10px; line-height: 15px; color: var(--gri); } .prev .bifa { gap: 8px; margin: 10px 0 0 1px; font-size: 7.098px; line-height: 10.8px; } .prev .bifa input { width: 8px; height: 8px; margin: 1px 0 0; border-color: #545d6c99; border-radius: 2px; }
+
+/* profilul */
+.eu { display: flex; align-items: center; gap: 24px; min-height: 122px; margin: 19px 0 14px; padding: 20px 10px; } .eu .avatar { width: 80px; height: 80px; font-size: 32px; line-height: 39px; } .eu div { min-width: 0; } .eu p { margin-top: 8px; font-size: 16px; font-weight: 600; line-height: 19px; color: var(--gri); overflow-wrap: anywhere; }
+.setari > * { display: flex; align-items: center; gap: 18px; width: 100%; height: 62px; padding: 0 17px 0 20px; font-size: 16px; font-weight: 800; line-height: 19px; text-align: left; } .setari > * + * { border-top: 1px solid var(--contur); } .setari span { flex: 1; }
+.iesire { display: flex; align-items: center; gap: 21px; width: 100%; height: 53px; margin-top: 14px; padding: 0 10px; border: 1px solid #f3333824; border-radius: 10px; font-size: 16px; font-weight: 800; color: var(--rosu); background: var(--roz); }
+
+/* operator si administrator: aceleasi piese, pe ecran lat */
+#staff { max-width: 960px; } #staff .antet { justify-content: space-between; } #staff .antet .iesire { width: auto; height: 44px; margin: 0; padding: 0 14px; gap: 10px; font-size: 14px; }
+.staff-taburi { display: flex; flex-wrap: wrap; gap: 9px; margin: 24px 0; } .staff-taburi button { height: 36px; padding: 0 15px; border: 1.5px solid var(--contur); border-radius: 10px; font-weight: 600; color: var(--gri); } .staff-taburi [aria-current] { border-color: var(--rosu); color: #fff; background: var(--rosu); }
+.el { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; padding: 14px 16px; } .el p { margin-top: 5px; color: var(--gri); overflow-wrap: anywhere; } .el .et { border-radius: 5px; line-height: 24px; } .actiune { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 15px; border: 1px solid var(--contur); border-radius: 10px; font-weight: 600; background: #fff; } .actiune.plin { border-color: var(--rosu); color: #fff; background: var(--rosu); } .actiune.rau { color: var(--rosu); }
+#staff .card.fisa { padding: 20px; } #staff .grila { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } #staff .f :is(input, select) { height: 44px; font-size: 14px; } #staff .f .er { position: static; font-size: 12px; line-height: 16px; } .actiuni:first-child { margin-top: 0 !important; } .actiuni { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; } #staff dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 18px 0; padding: 18px; } #staff dt { font-size: 12px; font-weight: 700; color: var(--gri); } #staff dd { margin: 0; overflow-wrap: anywhere; } #staff .intro { margin-bottom: 16px; color: var(--gri); }
+
+/* site-ul public e doar pentru vizualizare */
+.doar-citire .modifica { display: none !important; }
+@media (max-width: 370px) { .meniu { padding-inline: 14px; } .meniu a { width: auto; font-size: 11px; } .antet .clopot { margin-right: 12px; } .antet .logo { width: 165px; height: auto; } }
+@media (min-width: 600px) { .ecran { box-shadow: 0 0 0 1px #545d6c1f; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<main class="page-shell">
-  <form class="card" id="v-login" hidden novalidate>
-    <header class="brand-row">
-      <a class="brand" href="/" aria-label="roAdmitere - pagina principală"><span class="brand-mark">ro</span><span>Admitere</span></a>
-      <span class="university-mark" aria-label="Universitate" title="Universitate">
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.7"/>
-          <path d="M7.5 12 16 7l8.5 5M10 13v8m4-8v8m4-8v8m4-8v8M8 23h16M6.5 25h19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
-        </svg>
-      </span>
-      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Activează modul întunecat" title="Mod întunecat"></button>
-    </header>
-    <div class="intro">
-      <div class="campus-art" aria-hidden="true">
-        <svg viewBox="0 0 250 190" role="presentation">
-          <path class="art-wash" d="M41 54 125 9l84 45v114H41z"/>
-          <path d="m33 63 92-49 92 49H33Z" fill="#ef6872" opacity=".22"/>
-          <path d="M49 63h152v105H49z" fill="#f3a0a4" opacity=".24"/>
-          <path d="M41 61h168M54 69h142M48 168h155" fill="none" stroke="#dc4f5c" stroke-width="3" opacity=".6"/>
-          <path d="M66 74v87m27-87v87m32-87v87m31-87v87m27-87v87" fill="none" stroke="#d64a58" stroke-width="8" opacity=".56"/>
-          <path d="M59 72h136M59 164h136" fill="none" stroke="#d64a58" stroke-width="5" opacity=".53"/>
-          <path d="M118 131a7 7 0 0 1 14 0v33h-14z" fill="#d64a58" opacity=".46"/>
-          <path d="M36 168h180v10H36z" fill="#dc4f5c" opacity=".25"/>
-        </svg>
-      </div>
-      <h1>Autentificare</h1>
-      <p>Intră în contul tău și continuă<br> procesul de admitere</p>
-    </div>
-    <div class="msg" role="status" aria-live="polite" hidden></div>
-
-    <div class="login-form">
-      <div class="f">
-        <label class="visually-hidden" for="l-email">E-mail</label>
-        <div class="input-wrap">
-          <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v12h-17zM4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg>
-          <input id="l-email" name="email" type="email" autocomplete="email" placeholder="E-mail" aria-describedby="l-email-error">
-        </div>
-        <div class="err" id="l-email-error"></div>
-      </div>
-      <div class="f">
-        <label class="visually-hidden" for="l-parola">Parolă</label>
-        <div class="input-wrap">
-          <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/></svg>
-          <input id="l-parola" name="parola" type="password" autocomplete="current-password" placeholder="Parolă" aria-describedby="l-parola-error">
-          <button class="visibility-toggle" type="button" data-toggle-password aria-label="Afișează parola" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.2-6 9.2-6 9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-          </button>
-        </div>
-        <div class="err" id="l-parola-error"></div>
-      </div>
-      <div class="form-options">
-        <label class="remember-option" for="l-remember">
-          <input id="l-remember" name="remember" type="checkbox">
-          <span class="custom-checkbox" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></span>
-          <span>Ține-mă minte</span>
-        </label>
-        <span aria-hidden="true"></span>
-      </div>
-      <button class="submit-button" type="submit">
-        <span>Intră în cont</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-      </button>
-    </div>
-
-    <div class="divider" aria-hidden="true"><span></span><span>sau</span><span></span></div>
-    <a class="create-account" href="#cont-nou" data-go="register">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19v-1.6a5.5 5.5 0 0 1 8-4.9M18 10v8m-4-4h8m-1.3-7.5a3.2 3.2 0 0 1 0 6.2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></svg>
-      <span>Creează cont nou</span>
-    </a>
-    <ul class="benefits" aria-label="Avantaje">
-      <li><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3 23 6v7c0 5.6-3.8 9.5-9 12-5.2-2.5-9-6.4-9-12V6l9-3Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/><path d="m10 14 2.5 2.5 5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg><span>Cont securizat</span></li>
-      <li><svg viewBox="0 0 28 28" aria-hidden="true"><path d="m16 2-11 14h8l-1 10 11-15h-8l1-9Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg><span>Proces simplu</span></li>
-      <li><svg viewBox="0 0 28 28" aria-hidden="true"><path d="m14 3 11 5.5-11 5.5L3 8.5 14 3Zm-11 11 11 5.5L25 14m-22 6 11 5.5L25 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg><span>Un singur<br>dosar</span></li>
-    </ul>
-    <details class="demo-accounts">
-      <summary>Conturi demo pentru testare</summary>
-      <div class="demo-choices">
-        <button type="button" class="demo-choice" data-demo="ana@exemplu.demo">Candidat</button>
-        <button type="button" class="demo-choice" data-demo="operator@aurora.demo">Operator Aurora</button>
-        <button type="button" class="demo-choice" data-demo="admin@aurora.demo">Administrator Aurora</button>
-      </div>
-      <p>Parola pentru conturile demo: <strong>demo1234</strong></p>
-    </details>
-    <p class="demo-note">Demo educațional – universități și date fictive</p>
-    <div class="bottom-wave" aria-hidden="true"></div>
-  </form>
-
-  <form class="card" id="v-register" hidden novalidate>
-    <header class="brand-row">
-      <a class="brand" href="/" aria-label="roAdmitere - pagina principală"><span class="brand-mark">ro</span><span>Admitere</span></a>
-      <span class="university-mark" aria-label="Universitate" title="Universitate">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 12 16 7l8.5 5M10 13v8m4-8v8m4-8v8m4-8v8M8 23h16M6.5 25h19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg>
-      </span>
-      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Activează modul întunecat" title="Mod întunecat"></button>
-    </header>
-    <div class="intro"><h1>Creează cont</h1><p>Înregistrează-te pentru a începe dosarul de admitere.</p></div>
-    <div class="msg" role="status" aria-live="polite" hidden></div>
-    <div class="login-form">
-      <div class="f">
-        <label class="visually-hidden" for="r-email">E-mail</label>
-        <div class="input-wrap"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v12h-17zM4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg><input id="r-email" name="email" type="email" autocomplete="email" placeholder="E-mail" aria-describedby="r-email-error"></div>
-        <div class="err" id="r-email-error"></div>
-      </div>
-      <div class="f">
-        <label class="visually-hidden" for="r-parola">Parolă</label>
-        <div class="input-wrap"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/></svg><input id="r-parola" name="parola" type="password" autocomplete="new-password" placeholder="Parolă" aria-describedby="r-parola-error"><button class="visibility-toggle" type="button" data-toggle-password aria-label="Afișează parola" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.2-6 9.2-6 9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div>
-        <div class="err" id="r-parola-error"></div>
-        <p class="muted" style="margin:4px 2px 0;font-size:12px">Parola trebuie să aibă cel puțin 8 caractere, o literă și o cifră.</p>
-      </div>
-      <div class="f">
-        <label class="visually-hidden" for="r-confirmare">Confirmă parola</label>
-        <div class="input-wrap"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/></svg><input id="r-confirmare" name="confirmare" type="password" autocomplete="new-password" placeholder="Confirmă parola" aria-describedby="r-confirmare-error"><button class="visibility-toggle" type="button" data-toggle-password aria-label="Afișează confirmarea parolei" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.2-6 9.2-6 9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div>
-        <div class="err" id="r-confirmare-error"></div>
-      </div>
-      <div class="f">
-        <label class="remember-option">
-          <input name="termeni" type="checkbox" aria-describedby="r-termeni-error">
-          <span class="custom-checkbox" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></span>
-          <span>Sunt de acord cu Termenii și Politica de confidențialitate</span>
-        </label>
-        <div class="err" id="r-termeni-error"></div>
-      </div>
-      <button class="submit-button" type="submit"><span>Creează cont</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></button>
-    </div>
-    <div class="divider" aria-hidden="true"><span></span><span>sau</span><span></span></div>
-    <a class="create-account" href="#autentificare" data-go="login">Înapoi la autentificare</a>
-    <div class="bottom-wave" aria-hidden="true"></div>
-  </form>
-
-  <section class="card profile-card" id="v-cont" hidden aria-labelledby="account-title">
-    <header class="brand-row">
-      <a class="brand" href="/" aria-label="roAdmitere - pagina principală"><span class="brand-mark">ro</span><span>Admitere</span></a>
-      <span class="university-mark" aria-label="Universitate" title="Universitate">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 12 16 7l8.5 5M10 13v8m4-8v8m4-8v8m4-8v8M8 23h16M6.5 25h19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg>
-      </span>
-      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Activează modul întunecat" title="Mod întunecat"></button>
-    </header>
-    <div class="profile-top">
-      <div class="intro"><h1 id="account-title">Profilul meu</h1><p>Completează dosarul în trei pași.</p></div>
-    </div>
-    <p class="account-email" id="c-email"></p>
-    <p class="account-role" id="c-rol"></p>
-    <div class="msg" id="profile-message" role="status" aria-live="polite" hidden></div>
-    <p class="view-only-note">Site demonstrativ, doar pentru vizualizare. Datele sunt fictive și nu pot fi modificate.</p>
-    <div id="candidate-profile">
-      <nav class="tabs" aria-label="Secțiuni">
-        <button type="button" data-tab="dosar">Dosar</button>
-        <button type="button" data-tab="programe">Programe</button>
-        <button type="button" data-tab="candidaturi">Candidaturi</button>
-      </nav>
-      <div id="tab-dosar">
-      <nav class="steps" aria-label="Pașii profilului">
-        <div class="step active" data-step-indicator="1"><span class="step-number">1</span><span>Date personale</span></div>
-        <div class="step" data-step-indicator="2"><span class="step-number">2</span><span>Studii</span></div>
-        <div class="step" data-step-indicator="3"><span class="step-number">3</span><span>Documente</span></div>
-        <div class="step" data-step-indicator="4"><span class="step-number">4</span><span>Rezumat</span></div>
-      </nav>
-      <form class="profile-form" id="profile-personal" novalidate>
-        <div class="profile-form-grid">
-          <div class="f"><label for="p-lastName">Nume</label><div class="input-wrap"><input id="p-lastName" name="lastName" autocomplete="family-name" aria-describedby="p-lastName-error"></div><div class="err" id="p-lastName-error"></div></div>
-          <div class="f"><label for="p-firstName">Prenume</label><div class="input-wrap"><input id="p-firstName" name="firstName" autocomplete="given-name" aria-describedby="p-firstName-error"></div><div class="err" id="p-firstName-error"></div></div>
-          <div class="f"><label for="p-birthDate">Data nașterii</label><div class="input-wrap"><input id="p-birthDate" name="birthDate" type="date" aria-describedby="p-birthDate-error"></div><div class="err" id="p-birthDate-error"></div></div>
-          <div class="f"><label for="p-citizenship">Cetățenie</label><div class="input-wrap"><input id="p-citizenship" name="citizenship" maxlength="2" placeholder="RO" aria-describedby="p-citizenship-error"></div><div class="err" id="p-citizenship-error"></div></div>
-          <div class="f"><label for="p-phone">Telefon</label><div class="input-wrap"><input id="p-phone" name="phone" autocomplete="tel" placeholder="+40..." aria-describedby="p-phone-error"></div><div class="err" id="p-phone-error"></div></div>
-          <div class="f"><label for="p-addressLocality">Localitate</label><div class="input-wrap"><input id="p-addressLocality" name="addressLocality" autocomplete="address-level2" aria-describedby="p-addressLocality-error"></div><div class="err" id="p-addressLocality-error"></div></div>
-          <div class="f"><label for="p-addressStreet">Stradă și număr</label><div class="input-wrap"><input id="p-addressStreet" name="addressStreet" autocomplete="street-address" aria-describedby="p-addressStreet-error"></div><div class="err" id="p-addressStreet-error"></div></div>
-        </div>
-        <div class="profile-actions">
-          <button type="button" class="button-secondary" data-profile-save="personal">Salvează și continuă mai târziu</button>
-          <button type="submit" class="submit-button"><span>Continuă la studii</span></button>
-        </div>
-      </form>
-      <form class="profile-form" id="profile-studies" hidden novalidate>
-        <div class="profile-form-grid">
-          <div class="f"><label for="p-studyCountry">Țara studiilor</label><div class="input-wrap"><input id="p-studyCountry" name="studyCountry" maxlength="2" placeholder="RO" aria-describedby="p-studyCountry-error"></div><div class="err" id="p-studyCountry-error"></div></div>
-          <div class="f"><label for="p-highSchool">Liceu / colegiu</label><div class="input-wrap"><input id="p-highSchool" name="highSchool" aria-describedby="p-highSchool-error"></div><div class="err" id="p-highSchool-error"></div></div>
-          <div class="f"><label for="p-graduationYear">Anul absolvirii</label><div class="input-wrap"><input id="p-graduationYear" name="graduationYear" type="number" min="1990" aria-describedby="p-graduationYear-error"></div><div class="err" id="p-graduationYear-error"></div></div>
-          <div class="f"><label for="p-track">Profil</label><div class="input-wrap"><select id="p-track" name="track" aria-describedby="p-track-error"><option value="">Selectează profilul</option><option>Matematică-informatică</option><option>Științe ale naturii</option><option>Filologie</option><option>Științe sociale</option><option>Tehnologic</option><option>Vocațional</option><option>Altul</option></select></div><div class="err" id="p-track-error"></div></div>
-          <div class="f"><label for="p-bacStatus">Situația bacalaureatului</label><div class="input-wrap"><select id="p-bacStatus" name="bacStatus" aria-describedby="p-bacStatus-error"><option value="">Selectează situația</option><option>Promovat</option><option>Nepromovat</option><option>În curs</option></select></div><div class="err" id="p-bacStatus-error"></div></div>
-          <div class="f"><label for="p-bacAverage">Media generală</label><div class="input-wrap"><input id="p-bacAverage" name="bacAverage" inputmode="decimal" placeholder="8,75" aria-describedby="p-bacAverage-error"></div><div class="err" id="p-bacAverage-error"></div></div>
-          <div class="f"><label class="remember-option"><input id="p-studiedAbroad" name="studiedAbroad" type="checkbox"><span class="custom-checkbox" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></span><span>Am studiat în străinătate</span></label></div>
-        </div>
-        <div class="profile-actions">
-          <button type="button" class="button-secondary" data-profile-save="studies">Salvează și continuă mai târziu</button>
-          <button type="submit" class="submit-button"><span>Continuă la documente</span></button>
-        </div>
-      </form>
-      <form class="profile-form" id="profile-documents" hidden novalidate>
-        <p class="doc-intro">Încarcă documentele necesare în format PDF, JPG sau PNG (max. 10 MB / fișier). Documentele rămân private și le poți refolosi la toate candidaturile.</p>
-        <div class="msg" id="documents-message" role="status" aria-live="polite" hidden></div>
-        <div id="documents-list"></div>
-        <input type="file" id="document-file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
-        <div class="profile-actions">
-          <button type="button" class="button-secondary" id="documents-back">Înapoi la studii</button>
-          <button type="submit" class="submit-button"><span>Verifică dosarul de bază</span></button>
-        </div>
-      </form>
-      <div class="profile-form" id="profile-summary" hidden>
-        <div class="summary-grid" id="profile-summary-content"></div>
-        <div class="profile-actions">
-          <button type="button" class="button-secondary" id="profile-edit-personal">Editează datele personale</button>
-          <button type="button" class="button-secondary" id="profile-edit-studies">Editează studiile</button>
-          <button type="button" class="submit-button" id="profile-edit-documents"><span>Editează documentele</span></button>
-        </div>
-      </div>
-      </div>
-      <div id="tab-programe" hidden>
-        <label class="visually-hidden" for="program-search">Caută universitate sau program</label>
-        <div class="input-wrap search-wrap"><input id="program-search" type="search" placeholder="Caută universitate sau program"></div>
-        <div class="filters" role="group" aria-label="Ciclul de studii">
-          <button type="button" data-cycle="" aria-pressed="true">Toate</button>
-          <button type="button" data-cycle="Licență" aria-pressed="false">Licență</button>
-          <button type="button" data-cycle="Master" aria-pressed="false">Master</button>
-        </div>
-        <div id="programs-list"></div>
-      </div>
-      <div id="tab-candidaturi" hidden>
-        <p class="doc-intro">Demo educațional: trimiterea este simulată, dosarul nu ajunge la universitate.</p>
-        <div id="applications-list"></div>
-      </div>
-    </div>
-    <div id="staff-panel" hidden>
-      <nav class="tabs" id="staff-tabs" aria-label="Secțiuni"></nav>
-      <div id="staff-content"></div>
-    </div>
-    <button type="button" class="button-secondary" id="logout" style="margin-top:20px">Ieșire din cont</button>
-    <div class="bottom-wave" aria-hidden="true"></div>
-  </section>
+<form class="ecran" id="v-login" hidden novalidate></form>
+<form class="ecran" id="v-cont-nou" hidden novalidate></form>
+<form class="ecran" id="v-recuperare" hidden novalidate></form>
+<main class="ecran" id="candidat" hidden></main>
+<main class="ecran" id="staff" hidden>
+  <header class="antet">
+    <a class="logo" href="/" aria-label="roAdmitere, pagina principală"><img src="/figma/logo.webp" alt=""></a>
+    <button type="button" class="iesire" data-iesire></button>
+  </header>
+  <h1 id="staff-titlu" style="margin-top:38px"></h1>
+  <p class="sub" id="staff-sub" style="max-width:none"></p>
+  <nav class="staff-taburi" id="staff-tabs" aria-label="Secțiuni"></nav>
+  <div id="staff-content"></div>
 </main>
-
+<input type="file" id="fisier" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
+<div id="mesaj" role="status" aria-live="polite" hidden></div>
 <script>
-const $ = (s) => document.querySelector(s);
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+// iconita din Figma; culoarea vine din textul de langa ea
+const ic = (nume, w = 24, h = w) => `<svg width="${w}" height="${h}" aria-hidden="true"><use href="/figma/icoane.svg#${nume}"/></svg>`;
+const stea = ic('stea', 6).replace('<svg', '<svg class="stea"');
 
-// trimite cererea la server si intoarce status + raspuns
+// starea aplicatiei, luata de la server
+const S = { eu: null, profil: null, doc: null, aplicatii: [], programe: null, nou: null, filtru: '', cauta: '', tab: 'toate' };
+
+// ---------- cererile catre server ----------
 async function api(method, url, data) {
-  const r = await fetch(url, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined });
+  const r = await fetch(url, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined })
+    .catch(() => null);
+  if (!r) return { status: 503, body: { eroare: 'Serverul nu răspunde. Încearcă din nou.' } };
   const body = await r.json().catch(() => ({}));
   // limita din nginx raspunde cu HTML, fara mesaj
   if (r.status === 429) body.eroare ??= 'Prea multe cereri. Așteaptă puțin și încearcă din nou.';
   return { status: r.status, body };
 }
-
-// mesajul general sus si erorile sub fiecare camp
-function showErrors(form, body, cls = 'er') {
-  const msg = form.querySelector('.msg') ?? form.closest('.card').querySelector('.msg');
-  if (msg) { msg.hidden = !body.eroare; msg.className = 'msg ' + cls; msg.textContent = body.eroare || ''; }
-  for (const input of form.querySelectorAll('input, select')) {
-    const e = body.erori?.[input.name];
-    input.setAttribute('aria-invalid', e ? 'true' : 'false');
-    const row = input.closest('.f');
-    if (!row) continue;
-    const err = row.querySelector('.err');
-    if (err) err.textContent = e || '';
-    row.querySelector('.input-wrap')?.classList.toggle('has-error', Boolean(e));
-  }
-}
-
-// citeste formularul, bifele devin true/false
-function formData(form) {
-  const d = Object.fromEntries(new FormData(form));
-  for (const c of form.querySelectorAll('input[type=checkbox]')) d[c.name] = c.checked;
-  return d;
-}
-
-// blocheaza butonul cat timp asteptam serverul
-async function submit(form, fn) {
-  const btn = form.querySelector('button:not([type=button])');
-  btn.disabled = true;
-  try { await fn(formData(form)); }
-  catch { showErrors(form, { eroare: 'Serverul nu răspunde. Încearcă din nou.' }); }
-  finally { btn.disabled = false; }
-}
-
-function show(view) {
-  for (const v of ['login', 'register', 'cont']) $('#v-' + v).hidden = v !== view;
-}
-
-function clearAuthForm(form) {
-  form.reset();
-  showErrors(form, {});
-  for (const input of form.querySelectorAll('input')) {
-    input.removeAttribute('aria-invalid');
-  }
-}
-
-const ROLURI = { candidate: 'Candidat', operator: 'Operator', admin: 'Administrator' };
-
-// intreaba serverul daca suntem logati si arata pagina potrivita rolului
-function viewOnly(da) {
-  document.body.classList.toggle('view-only', da);
-  // parola demo e publica, deci pe server conturile apar doar cand nu se poate modifica nimic
-  $('.demo-accounts').hidden = !da && !['localhost', '127.0.0.1'].includes(location.hostname);
-  if (da) {
-    $('.demo-accounts').open = true;
-    $('#profile-edit-documents span').textContent = 'Vezi documentele';
-  }
-}
-
-async function start() {
-  try {
-    const { status, body } = await api('GET', '/api/me');
-    viewOnly(Boolean(body.doarVizualizare));
-    if (status !== 200) {
-      clearAuthForm($('#v-login'));
-      clearAuthForm($('#v-register'));
-      show('login');
-      if (status !== 401) showErrors($('#v-login'), { eroare: body.eroare || 'Serverul nu răspunde. Încearcă din nou.' });
-      return;
-    }
-    $('#c-email').textContent = body.email;
-    $('#c-rol').textContent = ROLURI[body.rol] || '';
-    show('cont');
-    showTab('dosar');
-    if (body.rol !== 'candidate') {
-      $('#candidate-profile').hidden = true;
-      return startStaff(body.rol);
-    }
-    $('#candidate-profile').hidden = false;
-    $('#staff-panel').hidden = true;
-    const profile = await api('GET', '/api/profile');
-    if (profile.status === 401) {
-      clearAuthForm($('#v-login'));
-      clearAuthForm($('#v-register'));
-      show('login');
-      return;
-    }
-    if (profile.status !== 200) {
-      showErrors($('#profile-personal'), { eroare: 'Nu s-au putut încărca datele profilului.' });
-      return;
-    }
-    fillProfile(profile.body);
-  } catch {
-    clearAuthForm($('#v-login'));
-    clearAuthForm($('#v-register'));
-    show('login');
-    showErrors($('#v-login'), { eroare: 'Nu s-a putut conecta la server. Încearcă din nou.' });
-  }
-}
-
-const TABURI = {
-  dosar: ['Profilul meu', 'Completează dosarul în trei pași.'],
-  programe: ['Programe de studiu', 'Caută universități și specializări care ți se potrivesc.'],
-  candidaturi: ['Candidaturile mele', 'Urmărește stadiul candidaturilor tale.'],
-};
-function showTab(tab) {
-  for (const t in TABURI) $('#tab-' + t).hidden = t !== tab;
-  document.querySelectorAll('[data-tab]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tab));
-  [$('#account-title').textContent, $('#v-cont .intro p').textContent] = TABURI[tab];
-  profileMessage('');
-  if (tab === 'programe') loadPrograms();
-  if (tab === 'candidaturi') loadApplications();
-}
-document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
-
-function profileMessage(text, cls = 'er') {
-  const m = $('#profile-message');
-  m.hidden = !text;
-  m.className = 'msg ' + cls;
-  m.textContent = text;
-}
-
-let profileData = null;
-
-function setProfileValue(name, value) {
-  const input = $('#p-' + name);
-  if (!input) return;
-  if (input.type === 'checkbox') input.checked = Boolean(value);
-  else input.value = value == null ? '' : String(value);
-}
-
-function fillProfile(body) {
-  profileData = body;
-  for (const [name, value] of Object.entries(body.datePersonale || {})) setProfileValue(name, value);
-  for (const [name, value] of Object.entries(body.studii || {})) setProfileValue(name, value);
-  $('#profile-edit-personal').hidden = $('#profile-edit-studies').hidden = Boolean(body.blocat);
-  showProfileStep(body.complet || body.blocat ? 4 : body.pas || 1);
-}
-
-function showProfileStep(step) {
-  $('#profile-personal').hidden = step !== 1;
-  $('#profile-studies').hidden = step !== 2;
-  $('#profile-documents').hidden = step !== 3;
-  $('#profile-summary').hidden = step !== 4;
-  document.querySelectorAll('[data-step-indicator]').forEach((el) => {
-    const n = Number(el.dataset.stepIndicator);
-    el.classList.toggle('active', n === step);
-    el.classList.toggle('done', n < step);
-  });
-  if (step === 3) loadDocuments();
-  if (step === 4) renderProfileSummary();
-}
-
-function profileSummaryItem(label, value) {
-  return '<div class="summary-item"><strong>' + label + '</strong><span>' + (value == null || value === '' ? 'Necompletat' : String(value).replace(/[<>&]/g, (c) => ({'<':'&lt;', '>':'&gt;', '&':'&amp;'}[c]))) + '</span></div>';
-}
-
-function renderProfileSummary() {
-  const p = profileData?.datePersonale || {};
-  const s = profileData?.studii || {};
-  $('#profile-summary-content').innerHTML =
-    profileSummaryItem('Nume', p.lastName) + profileSummaryItem('Prenume', p.firstName) +
-    profileSummaryItem('Data nașterii', p.birthDate) + profileSummaryItem('Cetățenie', p.citizenship) +
-    profileSummaryItem('Telefon', p.phone) + profileSummaryItem('Localitate', p.addressLocality) +
-    profileSummaryItem('Stradă și număr', p.addressStreet) + profileSummaryItem('Țara studiilor', s.studyCountry) +
-    profileSummaryItem('Liceu / colegiu', s.highSchool) + profileSummaryItem('Anul absolvirii', s.graduationYear) +
-    profileSummaryItem('Profil', s.track) + profileSummaryItem('Situația bacalaureatului', s.bacStatus) +
-    profileSummaryItem('Media generală', s.bacAverage) + profileSummaryItem('Studii în străinătate', s.studiedAbroad ? 'Da' : 'Nu');
-  // documentele le aducem separat, rezumatul apare oricum
-  api('GET', '/api/documents').then((r) => {
-    if (r.status !== 200) return;
-    const nume = (cod) => r.body.tipuri.find((t) => t.cod === cod)?.denumire || cod;
-    $('#profile-summary-content').insertAdjacentHTML('beforeend', r.body.documente.map((d) => profileSummaryItem(nume(d.tip), d.nume + ' · ' + d.status)).join(''));
-  });
-}
-
-function profileFormData(form) {
-  const d = formData(form);
-  if (d.graduationYear) d.graduationYear = Number(d.graduationYear);
-  return d;
-}
-
-async function saveProfile(form, endpoint, continua) {
-  showErrors(form, {});
-  const r = await api('PUT', endpoint, { ...profileFormData(form), continua });
-  if (r.status === 401) {
-    clearAuthForm($('#v-login'));
-    clearAuthForm($('#v-register'));
-    show('login');
-    showErrors($('#v-login'), { eroare: 'Sesiunea a expirat. Autentifică-te din nou.' });
-    return;
-  }
-  if (r.status === 400 || r.status === 409) {
-    showErrors(form, r.body);
-    return;
-  }
-  if (r.status !== 200) {
-    showErrors(form, { eroare: r.body.eroare || 'Profilul nu a putut fi salvat.' });
-    return;
-  }
-  const profile = await api('GET', '/api/profile');
-  if (profile.status === 200) fillProfile(profile.body);
-  const msg = $('#profile-message');
-  msg.hidden = false;
-  msg.className = 'msg ok';
-  msg.textContent = r.body.mesaj || 'Datele au fost salvate.';
-}
-
-$('#v-login').onsubmit = (e) => { e.preventDefault(); submit(e.target, async (d) => {
-  const r = await api('POST', '/api/login', d);
-  if (r.status === 200) { e.target.reset(); showErrors(e.target, {}); start(); }
-  else showErrors(e.target, r.body);
-}); };
-
-$('#profile-personal').onsubmit = (e) => { e.preventDefault(); submit(e.target, async () => saveProfile(e.target, '/api/profile/date-personale', true)); };
-$('#profile-studies').onsubmit = (e) => { e.preventDefault(); submit(e.target, async () => saveProfile(e.target, '/api/profile/studii', true)); };
-
-$('[data-profile-save="personal"]').onclick = async (e) => {
-  e.preventDefault();
-  await submit($('#profile-personal'), async () => saveProfile($('#profile-personal'), '/api/profile/date-personale', false));
-};
-$('[data-profile-save="studies"]').onclick = async (e) => {
-  e.preventDefault();
-  await submit($('#profile-studies'), async () => saveProfile($('#profile-studies'), '/api/profile/studii', false));
-};
-$('#profile-edit-personal').onclick = () => showProfileStep(1);
-$('#profile-edit-studies').onclick = () => showProfileStep(2);
-
-// ---------- ADMITERE-87: documentele candidatului ----------
-const MAX_MB = 10;
-const FORMATE = ['application/pdf', 'image/jpeg', 'image/png'];
-const EXTENSII = /\.(pdf|jpe?g|png)$/i;
-const MESAJ_FORMAT = 'Formatul fișierului nu este acceptat. Folosește PDF, JPG sau PNG.';
-const STATUS_CLASA = { 'Încărcat': 'ok', 'În verificare': 'review', 'Respins': 'rejected' };
-const ICON_DOC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"/><path d="M14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/></svg>';
-let docState = null;
-let uploadTarget = null; // { tip } pentru un document nou sau { id, tip } pentru inlocuire
-const typeErrors = {};
-const typeWarnings = {};
-
-const esc = (v) => String(v ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
-const marime = (b) => (b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
-const dataOra = (iso) => new Date(iso).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-function sessionExpired() {
-  clearAuthForm($('#v-login'));
-  clearAuthForm($('#v-register'));
-  show('login');
-  showErrors($('#v-login'), { eroare: 'Sesiunea a expirat. Autentifică-te din nou.' });
-}
-
-function docMessage(text, cls = 'er', html = false) {
-  const m = $('#documents-message');
-  m.hidden = !text;
-  m.className = 'msg ' + cls;
-  if (html) m.innerHTML = text; else m.textContent = text || '';
-}
-
-async function loadDocuments() {
-  const r = await api('GET', '/api/documents');
-  if (r.status === 401) return sessionExpired();
-  if (r.status !== 200) return docMessage('Documentele nu au putut fi încărcate. Încearcă din nou.');
-  docState = r.body;
-  renderDocuments();
-}
-
-function renderType(t) {
-  const docs = docState.documente.filter((d) => d.tip === t.cod);
-  const lipseste = t.cerut && !docs.length && docState.lipsa.some((l) => l.grup.includes(t.cod));
-  const files = docs.map((d) => `
-    <div class="doc-file">
-      <span class="file-name">${esc(d.nume)} <small>(${marime(d.marime)} · ${dataOra(d.incarcatLa)}${d.versiune > 1 ? ' · versiunea ' + d.versiune : ''})</small></span>
-      <span class="badge ${STATUS_CLASA[d.status] || 'ok'}">${d.status === 'Încărcat' ? '✓ ' : ''}${esc(d.status)}</span>
-      <span class="doc-actions">
-        <a class="link-button" href="/api/documents/${d.id}/fisier" target="_blank" rel="noopener">Vezi</a>
-        <button type="button" class="link-button" data-replace="${d.id}" data-type="${t.cod}">Înlocuiește</button>
-        <button type="button" class="link-button danger" data-delete="${d.id}" data-name="${esc(d.nume)}">Șterge</button>
-      </span>
-    </div>`).join('');
-  const poateAdauga = docs.length < t.maxFisiere;
-  return `
-    <div class="doc-type" id="doc-type-${t.cod}">
-      <div class="doc-type-head">
-        ${ICON_DOC}
-        <span class="doc-type-name">${esc(t.denumire)}${t.cerut ? ' <span class="req" aria-label="obligatoriu">*</span>' : ''}
-          ${t.descriere ? `<small>${esc(t.descriere)}</small>` : ''}${t.maxFisiere > 1 ? `<small>Maximum ${t.maxFisiere} fișiere.</small>` : ''}</span>
-        ${lipseste ? '<span class="badge missing">Lipsește</span>' : ''}
-        ${poateAdauga ? `<button type="button" class="link-button primary" data-upload="${t.cod}">${docs.length ? 'Adaugă încă un fișier' : 'Încarcă'}</button>` : ''}
-      </div>
-      ${files}
-      ${typeWarnings[t.cod] ? `<p class="doc-warning">${esc(typeWarnings[t.cod])}</p>` : ''}
-      <div class="err" role="alert">${esc(typeErrors[t.cod] || '')}</div>
-    </div>`;
-}
-
-function renderDocuments() {
-  const t = docState.tipuri;
-  const obligatorii = t.filter((x) => x.cerut);
-  const optionale = t.filter((x) => !x.cerut);
-  $('#documents-list').innerHTML = `
-    <section class="doc-group" aria-labelledby="docs-required">
-      <div class="doc-group-head"><span class="dot">!</span><div><h2 id="docs-required">Documente obligatorii</h2><p>Aceste documente se cer la toate universitățile.${obligatorii.some((x) => x.grup) ? ' Pentru bacalaureat ajunge diploma sau adeverința de absolvire.' : ''}</p></div></div>
-      ${obligatorii.map(renderType).join('')}
-    </section>
-    <section class="doc-group specific" aria-labelledby="docs-specific">
-      <div class="doc-group-head"><span class="dot">i</span><div><h2 id="docs-specific">Documente specifice</h2><p>Documentele suplimentare cerute de universitatea, facultatea sau programul ales apar aici după ce alegi programele.</p></div></div>
-    </section>
-    <section class="doc-group optional" aria-labelledby="docs-optional">
-      <div class="doc-group-head"><span class="dot">+</span><div><h2 id="docs-optional">Alte documente (opționale)</h2><p>Le poți adăuga acum, ca să le ai pregătite pentru candidaturi.</p></div></div>
-      ${optionale.map(renderType).join('')}
-    </section>`;
-}
-
-// verificarea rapida din browser; serverul verifica oricum din nou tipul real si marimea
-function checkFile(file) {
-  if (!EXTENSII.test(file.name) || (file.type && !FORMATE.includes(file.type))) return MESAJ_FORMAT;
-  if (file.size > MAX_MB * 1024 * 1024) return `Fișierul depășește ${MAX_MB} MB.`;
-  if (!file.size) return 'Fișierul nu poate fi deschis.';
-}
-
-async function uploadFile(file) {
-  const target = uploadTarget;
-  uploadTarget = null;
-  if (!target || !file) return;
-  delete typeErrors[target.tip];
-  delete typeWarnings[target.tip];
-  docMessage('');
-  const local = checkFile(file);
-  if (local) { typeErrors[target.tip] = local; return renderDocuments(); }
-  const row = $('#doc-type-' + target.tip);
-  row?.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-  try {
-    const r = await fetch(target.id ? '/api/documents/' + target.id : '/api/documents?tip=' + encodeURIComponent(target.tip), {
-      method: target.id ? 'PUT' : 'POST',
-      headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
-      body: file,
-    });
-    const body = await r.json().catch(() => ({}));
-    if (r.status === 401) return sessionExpired();
-    if (r.status === 200 || r.status === 201) {
-      docState = body;
-      if (body.avertizare) typeWarnings[target.tip] = body.avertizare;
-      docMessage(target.id ? 'Documentul a fost înlocuit. Versiunea veche rămâne în istoric.' : 'Documentul a fost încărcat.', 'ok');
-    } else {
-      typeErrors[target.tip] = body.eroare || 'Documentul nu a putut fi încărcat.';
-    }
-  } catch {
-    typeErrors[target.tip] = 'Serverul nu răspunde. Încearcă din nou.';
-  }
-  renderDocuments();
-}
-
-$('#document-file').onchange = (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  uploadFile(file);
-};
-
-$('#documents-list').onclick = async (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  uploadTarget = null;
-  if (b.dataset.upload) uploadTarget = { tip: b.dataset.upload };
-  if (b.dataset.replace) uploadTarget = { id: b.dataset.replace, tip: b.dataset.type };
-  if (uploadTarget) return $('#document-file').click();
-  if (b.dataset.delete) {
-    if (!confirm(`Ștergi documentul „${b.dataset.name}”?`)) return;
-    b.disabled = true;
-    const r = await api('DELETE', '/api/documents/' + b.dataset.delete, {});
-    if (r.status === 401) return sessionExpired();
-    if (r.status === 200) { docState = r.body; docMessage('Documentul a fost șters.', 'ok'); if (profileData) profileData.complet = false; }
-    else docMessage(r.body.eroare || 'Documentul nu a putut fi șters.');
-    renderDocuments();
-  }
-};
-
-$('#documents-back').onclick = () => showProfileStep(2);
-
-// „Verifică dosarul de bază” (ADMITERE-63 sect. 4.3)
-$('#profile-documents').onsubmit = (e) => { e.preventDefault(); submit(e.target, async () => {
-  const r = await api('POST', '/api/documents/verifica', {});
-  if (r.status === 401) return sessionExpired();
-  if (r.status === 400 && r.body.deCompletat) {
-    const items = r.body.deCompletat.map((x) => `<li><button type="button" data-go-step="${x.pas}" data-go-type="${esc(x.tip || '')}">${esc(x.text)}</button></li>`).join('');
-    docMessage(`${esc(r.body.eroare)}<ul class="missing-list">${items}</ul>`, 'er', true);
-    $('#documents-message').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    return;
-  }
-  if (r.status !== 200) return docMessage(r.body.eroare || 'Dosarul nu a putut fi verificat.');
-  const profile = await api('GET', '/api/profile');
-  if (profile.status === 200) fillProfile(profile.body);
-  const msg = $('#profile-message');
-  msg.hidden = false;
-  msg.className = 'msg ok';
-  msg.textContent = r.body.mesaj;
-}); };
-
-$('#documents-message').onclick = (e) => {
-  const b = e.target.closest('[data-go-step]');
-  if (!b) return;
-  const pas = Number(b.dataset.goStep);
-  if (pas !== 3) return showProfileStep(pas);
-  $('#doc-type-' + b.dataset.goType)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-};
-$('#profile-edit-documents').onclick = () => showProfileStep(3);
-
-// ---------- ADMITERE-91: programe si candidaturi ----------
-const statusClasa = (s) => ({ 'Ciornă': 'review', 'În verificare': 'review', 'Completări cerute': 'missing', 'Respinsă': 'rejected' }[s] ?? 'ok');
-let programs = [];
-let cycle = '';
-
-// false = raspunsul a fost o eroare, deja afisata
-function raspunsBun(r) {
-  if (r.status === 401) { sessionExpired(); return false; }
-  if (r.status >= 400) { profileMessage(r.body.eroare || 'Serverul nu răspunde. Încearcă din nou.'); return false; }
+// false = a fost o eroare, deja afisata
+function bun(r) {
+  if (r.status === 401) { iesit('Sesiunea a expirat. Autentifică-te din nou.'); return false; }
+  if (r.status >= 400) { mesaj(r.body.eroare || 'A apărut o eroare. Încearcă din nou.'); return false; }
   return true;
 }
-const ziua = (iso) => iso.split('-').reverse().join('.');
 
-async function loadPrograms() {
+let ceasMesaj;
+function mesaj(text, fel = '', html = false) {
+  const m = $('#mesaj');
+  clearTimeout(ceasMesaj);
+  m.hidden = !text;
+  m.className = 'cutie ' + fel;
+  m.innerHTML = text ? ic(fel === 'bine' ? 'bifa' : 'atentie26', 26) + `<div>${html ? text : esc(text)}</div>` : '';
+  if (text && !html) ceasMesaj = setTimeout(() => { m.hidden = true; }, 7000);
+}
+
+// ---------- formulare ----------
+// erorile sub campuri; cele fara camp pe ecran apar in mesajul general
+function arataErori(form, body) {
+  const ramase = { ...body.erori };
+  for (const input of form.querySelectorAll('input[name], select[name]')) {
+    const e = ramase[input.name];
+    delete ramase[input.name];
+    input.setAttribute('aria-invalid', Boolean(e));
+    const loc = $('#e-' + input.id);
+    if (loc) loc.innerHTML = e ? ic('atentie', 7) + esc(e) : '';
+  }
+  const text = Object.values(ramase)[0] ?? (body.erori ? '' : body.eroare);
+  mesaj(text || '');
+  $('[aria-invalid=true]', form)?.focus();
+}
+// bifele devin true/false
+function dateForm(form) {
+  const d = Object.fromEntries(new FormData(form));
+  for (const c of form.querySelectorAll('input[type=checkbox][name]')) d[c.name] = c.checked;
+  return d;
+}
+async function cuButonBlocat(form, fn) {
+  const butoane = form.querySelectorAll('button');
+  butoane.forEach((b) => { b.disabled = true; });
+  try { return await fn(); } finally { butoane.forEach((b) => { b.disabled = false; }); }
+}
+// camp cu iconita, ca la autentificare
+const campAuth = (id, nume, eticheta, icon, { tip = 'text', auto = 'off', dim = [24], steluta = true } = {}) => `
+  <div class="camp">${ic(icon, ...dim)}
+    <input id="${id}" name="${nume}" type="${tip}" autocomplete="${auto}" placeholder=" " aria-describedby="e-${id}">
+    <label for="${id}">${eticheta}${steluta ? stea : ''}</label>
+    ${tip === 'password' ? `<button type="button" data-ochi aria-label="Arată parola" aria-pressed="false">${ic('ochi')}</button>` : ''}
+    <div class="er" id="e-${id}" role="alert"></div>
+  </div>`;
+// camp cu eticheta deasupra; optiuni = lista pentru select
+function camp(nume, eticheta, valoare, { tip = 'text', optiuni, atribute = '', clasa = '', steluta = false } = {}) {
+  const id = 'c-' + nume;
+  const control = optiuni
+    ? `<select id="${id}" name="${nume}" aria-describedby="e-${id}" ${atribute}>${optiuni.map((o) => { const [v, t] = [o].flat(); return `<option value="${esc(v)}"${String(v) === String(valoare ?? '') ? ' selected' : ''}>${esc(t ?? v)}</option>`; }).join('')}</select>`
+    : `<input id="${id}" name="${nume}" type="${tip}" value="${esc(valoare)}" aria-describedby="e-${id}" ${atribute}>`;
+  return `<div class="f ${clasa}"><label for="${id}">${eticheta}${steluta ? stea : ''}</label>${control}<div class="er" id="e-${id}" role="alert"></div></div>`;
+}
+const buton = (text, atribute = 'type="submit"', clasa = '') => `<button class="b ${clasa}" ${atribute}>${text}${clasa ? '' : ic('sageata', 22)}</button>`;
+
+// ---------- autentificare, cont nou, parola uitata ----------
+const campus = (stil) => `<img class="fundal" src="/figma/campus.webp" alt="" style="${stil}">`;
+const logo = (stil = '') => `<a class="logo" href="/" aria-label="roAdmitere, pagina principală" style="${stil}"><img src="/figma/logo.webp" alt=""></a>`;
+const antetAuth = `
+  <a href="#autentificare" aria-label="Înapoi la autentificare" style="position:absolute;left:25px;top:35px;rotate:180deg">${ic('gt', 18)}</a>
+  ${logo('width:162px;height:58px;margin:63px auto 0')}
+  <img src="/figma/stema.webp" alt="" width="43" height="43" style="position:absolute;right:25px;top:73px">`;
+
+$('#v-login').innerHTML = `
+  ${campus('left:-66px;top:121px;width:520px;height:346px')}<div class="val"></div>
+  ${logo('width:197px;height:71px;margin:53px auto 26px;left:1.5px')}
+  <h1 tabindex="-1">Autentificare</h1>
+  <p class="sub" style="max-width:211px;margin:16px 0 35px">Intră în contul tău și continuă procesul de admitere</p>
+  ${campAuth('l-email', 'email', 'E-mail', 'mail', { tip: 'email', auto: 'email', dim: [20, 16], steluta: false })}
+  ${campAuth('l-parola', 'parola', 'Parolă', 'lacat', { tip: 'password', auto: 'current-password', steluta: false })}
+  <div style="display:flex;justify-content:space-between;margin:29px 0 36px">
+    <label class="bifa"><input type="checkbox" name="remember">Ține-mă minte</label>
+    <a class="link modifica" style="font-weight:600" href="#recuperare">Ai uitat parola?</a>
+  </div>
+  ${buton('Intră în cont')}
+  <div class="sau modifica" style="margin:34px 0 26px">sau</div>
+  <a class="b alb modifica" style="height:44px;gap:15px;font-size:14px;font-weight:700" href="#cont-nou"><span style="color:var(--gri)">${ic('echipa')}</span>Creează cont nou</a>
+  <div class="insigne" style="margin-top:62px">
+    <div>${ic('scut', 26)}Cont securizat</div><div>${ic('fulger', 19, 28)}Proces simplu</div><div>${ic('straturi', 27, 26)}<span>Un singur<br>dosar</span></div>
+  </div>
+  <details class="demo" id="demo" hidden><summary>Conturi demo pentru testare</summary>
+    <div>${[['ana@exemplu.demo', 'Candidat'], ['operator@aurora.demo', 'Operator Aurora'], ['admin@aurora.demo', 'Administrator Aurora']].map(([e, n]) => `<button type="button" class="b alb" data-demo="${e}">${n}</button>`).join('')}</div>
+    <p>Demo educațional, cu universități și date fictive.</p>
+  </details>
+  <div class="spatiu"></div>`;
+
+$('#v-cont-nou').innerHTML = `
+  ${campus('left:6px;top:121px;width:442px;height:295px')}<div class="val"></div>${antetAuth}
+  <h1 tabindex="-1" style="margin-top:29px">Creare cont</h1>
+  <p class="sub" style="max-width:211px;margin:16px 0 27px">Completează datele de mai jos pentru a-ți crea un cont.</p>
+  <div style="display:grid;gap:11px">
+    ${campAuth('r-lastName', 'lastName', 'Nume', 'user', { auto: 'family-name' })}
+    ${campAuth('r-firstName', 'firstName', 'Prenume', 'user', { auto: 'given-name' })}
+    ${campAuth('r-email', 'email', 'E-mail', 'mail', { tip: 'email', auto: 'email', dim: [20, 16] })}
+    ${campAuth('r-phone', 'phone', 'Telefon', 'telefon', { tip: 'tel', auto: 'tel' })}
+    ${campAuth('r-cnp', 'cnp', 'CNP', 'id')}
+    ${campAuth('r-parola', 'parola', 'Parolă', 'lacat', { tip: 'password', auto: 'new-password' })}
+    ${campAuth('r-confirmare', 'confirmare', 'Confirmare parolă', 'lacat', { tip: 'password', auto: 'new-password' })}
+  </div>
+  <div style="margin:28px 0 27px;position:relative">
+    <label class="bifa"><input type="checkbox" name="termeni" id="r-termeni" aria-describedby="e-r-termeni"><span>Sunt de acord cu <b class="link">Termenii și condițiile</b> și <b class="link">Politica de confidențialitate.</b></span></label>
+    <div class="er" id="e-r-termeni" role="alert"></div>
+  </div>
+  ${buton('Creează cont')}
+  <div class="sau" style="margin:17px 0">sau</div>
+  <p style="text-align:center;color:var(--gri);padding-bottom:34px">Ai deja cont? <a class="link" href="#autentificare">Autentifică-te</a></p>`;
+
+$('#v-recuperare').innerHTML = `
+  ${campus('left:70px;top:115px;width:442px;height:295px')}<div class="val"></div>${antetAuth}
+  <h1 tabindex="-1" style="margin-top:29px">Recuperare parolă</h1>
+  <p class="sub" style="max-width:301px;margin:16px 0 28px">Introdu adresa de e-mail asociată contului tău, iar noi îți vom trimite un link pentru resetarea parolei.</p>
+  ${campAuth('p-email', 'email', 'E-mail', 'mail', { tip: 'email', auto: 'email', dim: [20, 16] })}
+  <div style="height:39px"></div>${buton('Trimite linkul')}
+  <div class="sau" style="margin:20px 0">sau</div>
+  <button type="button" class="b alb" style="height:44px;gap:9px;font-size:14px;font-weight:700" data-google><img src="/figma/google.webp" alt="" width="34" height="34">Continuă cu Google</button>
+  <div class="cutie" style="margin:54px 0 150px -10px;gap:22px;padding:10px 23px;background:#545d6c17"><span style="color:var(--gri)">${ic('atentie')}</span><p style="color:var(--gri);max-width:250px">Verifică și folderul Spam, dacă nu primești emailul în câteva minute.</p></div>`;
+
+$('#v-login').onsubmit = (e) => { e.preventDefault(); const f = e.target; cuButonBlocat(f, async () => {
+  const r = await api('POST', '/api/login', dateForm(f));
+  if (r.status === 200) { f.reset(); arataErori(f, {}); history.replaceState(null, '', location.pathname); return porneste(); }
+  // mesajul general sta sub parola, ca in Figma
+  arataErori(f, r.body);
+  if (!r.body.erori) { mesaj(''); $('#e-l-parola').innerHTML = ic('atentie', 7) + esc(r.status === 401 ? 'E-mailul sau parola sunt incorecte. Încearcă din nou.' : r.body.eroare); }
+}); };
+$('#v-cont-nou').onsubmit = (e) => { e.preventDefault(); const f = e.target; cuButonBlocat(f, async () => {
+  const d = dateForm(f);
+  const r = await api('POST', '/api/register', { ...d, phone: telefon(d.phone) });
+  if (r.status !== 201) return arataErori(f, r.body);
+  f.reset(); arataErori(f, {});
+  $('#l-email').value = d.email;
+  location.hash = 'autentificare';
+  mesaj('Contul a fost creat. Te poți autentifica.', 'bine');
+}); };
+// nu avem serviciu de e-mail si nici autentificare cu Google; nu pretindem ca am trimis ceva
+$('#v-recuperare').onsubmit = (e) => { e.preventDefault(); mesaj('În varianta demo nu se trimit e-mailuri, deci parola nu poate fi resetată de aici.'); };
+$('[data-google]').onclick = () => mesaj('Autentificarea cu Google nu este disponibilă în varianta demo.');
+// 07... devine +407..., formatul cerut de server
+const telefon = (t = '') => t.replace(/[\s.-]/g, '').replace(/^0(?=\d{9}$)/, '+40');
+
+document.addEventListener('click', (e) => {
+  const ochi = e.target.closest('[data-ochi]');
+  if (ochi) {
+    const input = ochi.parentElement.querySelector('input');
+    const seVede = input.type === 'text';
+    input.type = seVede ? 'password' : 'text';
+    ochi.setAttribute('aria-pressed', !seVede);
+    ochi.setAttribute('aria-label', seVede ? 'Arată parola' : 'Ascunde parola');
+  }
+  if (e.target.closest('[data-iesire]')) api('POST', '/api/logout', {}).then(() => iesit());
+  // meniurile cu trei puncte se inchid la click in afara lor
+  document.querySelectorAll('.mai[open]').forEach((m) => { if (!m.contains(e.target)) m.open = false; });
+});
+document.querySelectorAll('[data-demo]').forEach((b) => { b.onclick = () => {
+  $('#l-email').value = b.dataset.demo;
+  $('#l-parola').value = 'demo1234';
+  $('#v-login').requestSubmit();
+}; });
+
+// ---------- pornirea si trecerea intre ecrane ----------
+function iesit(text) {
+  Object.assign(S, { eu: null, profil: null, doc: null, aplicatii: [], programe: null, nou: null });
+  $('#candidat').innerHTML = $('#staff-content').innerHTML = '';
+  history.replaceState(null, '', location.pathname);
+  arata();
+  mesaj(text || '');
+}
+
+async function porneste() {
+  const { status, body } = await api('GET', '/api/me');
+  document.body.classList.toggle('doar-citire', Boolean(body.doarVizualizare));
+  // parola demo e publica, deci pe server conturile apar doar cand nu se poate modifica nimic
+  $('#demo').hidden = !body.doarVizualizare && !['localhost', '127.0.0.1'].includes(location.hostname);
+  $('#demo').open = Boolean(body.doarVizualizare);
+  S.eu = status === 200 ? body : null;
+  if (status !== 200 && status !== 401) mesaj(body.eroare);
+  if (S.eu && S.eu.rol !== 'candidate') return pornesteStaff();
+  if (S.eu && !await incarca()) S.eu = null;
+  arata();
+}
+async function incarca() {
+  const [p, d, a] = await Promise.all(['/api/profile', '/api/documents', '/api/applications'].map((u) => api('GET', u)));
+  if (![p, d, a].every(bun)) return false;
+  Object.assign(S, { profil: p.body, doc: d.body, aplicatii: a.body.candidaturi });
+  return true;
+}
+async function incarcaPrograme() {
   const r = await api('GET', '/api/programs');
-  if (!raspunsBun(r)) return;
-  programs = r.body.programe;
-  renderPrograms();
+  if (bun(r)) S.programe = r.body.programe;
 }
 
-const faraDiacritice = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-function renderPrograms() {
-  const cuvinte = faraDiacritice($('#program-search').value).split(/\s+/);
-  const gasite = programs.filter((p) => {
-    const text = faraDiacritice([p.universitate, p.facultate, p.denumire, p.oras].join(' '));
-    return (!cycle || p.ciclu === cycle) && cuvinte.every((c) => text.includes(c));
-  });
-  $('#programs-list').innerHTML = gasite.map((p) => `
-    <article class="list-item">
-      <div>
-        <h2>${esc(p.denumire)} (${esc(p.ciclu)})</h2>
-        <p>${esc(p.universitate)}<br>${esc(p.facultate)}</p>
-        <p>${esc(p.oras)} · ${p.durata} ani · ${esc(p.limba)} · ${esc(p.finantare)}${p.termen ? ' · înscriere până la ' + ziua(p.termen) : ''}</p>
-      </div>
-      ${p.aplicat ? '<span class="badge ok">✓ Ai aplicat</span>' : p.deschis
-        ? `<button type="button" class="link-button primary" data-apply="${esc(p.cod)}" aria-label="Aplică la ${esc(p.denumire)}, ${esc(p.universitate)}">Aplică</button>`
-        : '<span class="badge missing">Înscriere încheiată</span>'}
-    </article>`).join('') || '<p class="doc-intro">Niciun program găsit.</p>';
+const ecranCurent = () => decodeURIComponent(location.hash.slice(1)).split('/');
+async function arata() {
+  const [id] = ecranCurent();
+  const staff = S.eu && S.eu.rol !== 'candidate';
+  const auth = S.eu ? '' : id === 'recuperare' ? 'v-recuperare' : id === 'cont-nou' && !document.body.classList.contains('doar-citire') ? 'v-cont-nou' : 'v-login';
+  for (const v of ['v-login', 'v-cont-nou', 'v-recuperare']) $('#' + v).hidden = v !== auth;
+  $('#staff').hidden = !staff;
+  $('#candidat').hidden = !S.eu || staff;
+  if (!S.eu || staff) return;
+  const nume = Object.hasOwn(ECRANE, id) ? id : 'acasa';
+  if (['programe', 'creare', 'depunere'].includes(nume) && !S.programe) await incarcaPrograme();
+  deseneaza(nume);
 }
-$('#program-search').oninput = renderPrograms;
-document.querySelectorAll('[data-cycle]').forEach((b) => {
-  b.onclick = () => {
-    cycle = b.dataset.cycle;
-    document.querySelectorAll('[data-cycle]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-    renderPrograms();
+// redeseneaza ecranul curent dupa o schimbare, fara sa mute pagina
+function deseneaza(nume = Object.hasOwn(ECRANE, ecranCurent()[0]) ? ecranCurent()[0] : 'acasa') {
+  const e = ECRANE[nume];
+  const c = $('#candidat');
+  c.classList.toggle('cu-meniu', Boolean(e.meniu));
+  c.innerHTML = e.meniu
+    ? `${e.fundal ?? ''}<div class="corp">${e.faraCont ? `<header class="antet">${logo()}</header>` : antet()}${e()}</div>${nume === 'acasa' ? '' : '<div class="val"></div>'}${meniu(e.meniu)}`
+    : `<div class="val"></div>${e()}`;
+}
+addEventListener('hashchange', async () => { mesaj(''); await arata(); scrollTo(0, 0); $('.ecran:not([hidden]) h1')?.focus({ preventScroll: true }); });
+// la Back/Forward browserul poate arata pagina veche din memorie, asa ca verificam iar sesiunea
+addEventListener('pageshow', (e) => { if (e.persisted) porneste(); });
+
+// ---------- piesele comune ale candidatului ----------
+const citire = () => S.eu.doarVizualizare || S.profil.blocat;
+const nume = () => [S.profil.datePersonale.firstName, S.profil.datePersonale.lastName].filter(Boolean).join(' ');
+const initiale = () => esc((nume() ? nume().split(' ') : [S.eu.email]).map((x) => x[0]).slice(0, 2).join('').toUpperCase());
+const cuNotificari = () => localStorage.getItem('roadmitere-notificari') !== 'nu';
+// raspunsurile facultatii sunt singurele notificari pe care le avem
+const notificari = () => (cuNotificari() ? S.aplicatii.filter((a) => ['Completări cerute', 'Validată', 'Respinsă'].includes(a.status)).length : 0);
+const ziua = (iso) => iso.split('-').reverse().join('.');
+const dataScurta = (iso) => new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const dataOra = (iso) => new Date(iso).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const marime = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+
+const antet = () => `<header class="antet">${logo()}
+  <a class="clopot" href="#candidaturi" aria-label="Notificări: ${notificari()}">${ic('clopot1', 28.5, 24.5)}${ic('clopot2', 13.5, 8.5)}${notificari() ? `<b>${notificari()}</b>` : ''}</a>
+  <a class="avatar" href="#profil" aria-label="Profilul meu">${initiale()}</a></header>`;
+const meniu = (activ) => `<nav class="meniu" aria-label="Meniu">${[['acasa', 'Acasă', 'casaplina'], ['dosar', 'Dosar', 'audit'], ['programe', 'Programe', 'toca'], ['candidaturi', 'Candidaturi', 'carte'], ['profil', 'Profil', 'user']]
+  .map(([id, t, i]) => `<a href="#${id}"${id === activ ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('')}</nav>`;
+const titlu = (h, sub = '') => `<h1 tabindex="-1" style="margin-top:38px">${h}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+
+// cele patru etape ale dosarului; „gata” se calculeaza din datele salvate
+function etape() {
+  const p = S.profil.datePersonale;
+  const s = S.profil.studii;
+  return [
+    ['personale', 'Date personale', 'Completează informațiile de bază.', Boolean(p.lastName && p.firstName && p.birthDate && p.citizenship && p.phone)],
+    ['studii', 'Studii și diplome', 'Adaugă ultima formă de studii.', Boolean(s.highSchool && s.graduationYear && (s.bacAverage || (s.bacStatus && s.bacStatus !== 'Promovat')))],
+    ['social', 'Situația socială', 'Completează informațiile necesare.', !S.profil.social || S.profil.social.declarat != null],
+    ['documente', 'Documente', 'Încarcă documentele necesare.', !S.doc.lipsa.length],
+  ];
+}
+// antetul pasilor; n = pasul curent, 1-4
+function pas(n, h1, sub) {
+  const buline = etape().map(([, t], i) => {
+    const k = i + 1;
+    const linie = k === 1 ? '' : `<i class="${k < n ? 'verde' : k === n ? 'trece' : n === 1 && k === 2 ? 'prima' : ''}"></i>`;
+    const bulina = k < n ? `<span class="v">${ic('bifa37', 37)}` : `<span><span class="nr${k === n ? ' curent' : ''}">${k}</span>`;
+    return `${linie}${bulina}<small>${t}</small></span>`;
+  }).join('');
+  const inapoi = n > 1 ? etape()[n - 2][0] : 'dosar';
+  return `<div class="titlu-pas"><a href="#${h1 === 'Confirmare' ? 'documente' : inapoi}" aria-label="Înapoi">${ic('inapoi')}</a><p class="t20">Dosar de admitere</p></div>
+    <div class="pasi" role="img" aria-label="Pasul ${n} din 4">${buline}</div>
+    ${h1 ? `<h1 tabindex="-1">${h1}</h1><p class="sub" style="max-width:347px">${sub}</p>` : '<h1 class="ascuns" tabindex="-1">Date personale</h1>'}`;
+}
+const butoanePas = (inapoi) => `<div class="spatiu"></div><div class="doua"><a class="b alb" href="#${inapoi}">Înapoi</a>${buton('Continuă')}</div>`;
+const info = (text) => `<div class="cutie info">${ic('atentie')}<p>${text}</p></div>`;
+const nota = () => (S.eu.doarVizualizare ? 'Site demonstrativ, doar pentru vizualizare. Datele sunt fictive și nu pot fi modificate.' : S.profil.blocat ? 'Datele nu mai pot fi modificate după trimiterea unei candidaturi.' : '');
+const blocat = () => (citire() ? ' disabled' : '');
+const salveaza = () => (citire() ? '' : '<button type="button" class="b gri" data-fa="salveaza">Salvează datele</button>');
+
+// ---------- ecranele candidatului ----------
+const ECRANE = {
+  acasa() {
+    const gata = etape().filter((e) => e[3]).length;
+    const prenume = S.profil.datePersonale.firstName;
+    return `<h1 tabindex="-1" style="margin-top:31px">${prenume ? `Bine ai venit,<br>${esc(prenume)}!` : 'Bine ai<br>venit!'}</h1>
+      <p class="sub" style="margin-top:7px">Gestionează-ți dosarul de admitere și aplică la programele dorite.</p>
+      <section class="card progres">
+        <div class="t20"><span>Dosar de admitere</span><span>${gata * 25}%</span></div>
+        <div class="bara"><i style="width:${gata * 25}%"></i></div>
+        <p>${gata} din 4 etape completate</p>
+        <a class="b" href="#${etape().find((e) => !e[3])?.[0] ?? 'confirmare'}">${gata < 4 ? 'Continuă dosarul' : 'Vezi dosarul'}${ic('sageata', 22)}</a>
+      </section>
+      <div style="height:10px"></div>
+      ${[['programe', 'toca30', 'Caută programe de studiu'], ['candidaturi', 'dosar', 'Candidaturile mele'], ['candidaturi', 'mesaj', 'Mesaje și notificări', notificari()]]
+        .map(([id, i, t, nr]) => `<a class="card rand" href="#${id}">${ic(i, 30)}<span>${t}</span>${nr ? `<em>${nr}</em>` : ''}${ic('gt', 18)}</a>`).join('')}`;
+  },
+
+  dosar() {
+    const randuri = [...etape()];
+    randuri.push(['', 'Merite speciale', 'Încarcă informațiile necesare.', false], ['confirmare', 'Confirmare', 'Verifică și trimite dosarul.', S.profil.complet]);
+    return `${titlu('Dosar de admitere', 'Completează toate etapele pentru<br>a putea aplica la programele dorite')}
+      <ol class="card etape">${randuri.map(([id, t, d, gata], i) => `<li${gata ? ' class="gata"' : ''}><a href="#${id || 'dosar'}"${id ? '' : ' data-fa="merite"'}>
+        <span class="nr">${i + 1}</span><span class="t16">${t}</span><p class="mic">${d}</p>${gata ? `<span class="ascuns">Completat</span><svg class="v" width="24" height="24" aria-hidden="true"><use href="/figma/icoane.svg#bifaplina"/></svg>` : ic('gt', 18)}</a></li>`).join('')}</ol>
+      <div class="cutie" style="margin-bottom:10px">${ic('atentie26', 26)}<p>Dosarul tău va fi folosit pentru toate candidaturile.</p></div>`;
+  },
+
+  personale() {
+    const p = S.profil.datePersonale;
+    const c = (n, e, o) => camp(n, e, p[n], o);
+    return `${pas(1)}${info(nota() || 'Completează cu atenție datele tale personale. Acestea vor fi folosite pentru procesul de admitere.')}
+      <form id="f-personale" novalidate style="display:contents"><fieldset${blocat()}>
+      <section class="card grup"><h2>${ic('user')}Date personale</h2><div class="grila">
+        ${c('lastName', 'Nume', { atribute: 'autocomplete="family-name"' })}${c('firstName', 'Prenume', { atribute: 'autocomplete="given-name"' })}
+        ${c('birthDate', 'Data nașterii', { tip: 'date' })}${camp('citizenship', 'Cetățenie', p.citizenship ?? 'RO', { optiuni: tari() })}</div>
+        <h2>${ic('casa')}Adresa de domiciliu</h2><div class="grila">
+        ${c('addressLocality', 'Localitate', { atribute: 'autocomplete="address-level2"' })}${c('addressCounty', 'Județ', { atribute: 'autocomplete="address-level1"' })}
+        ${c('addressStreet', 'Adresă', { clasa: 'lat', atribute: 'autocomplete="street-address"' })}</div></section>
+      <section class="card grup"><h2>${ic('user')}Carte de identitate</h2><div class="grila">
+        ${c('cnp', 'CNP', { atribute: 'inputmode="numeric" maxlength="13"' })}${c('idSeries', 'Serie și număr')}
+        ${c('idIssuer', 'Autoritatea emitentă')}${c('idExpiry', 'Data expirării', { tip: 'date' })}</div>
+        <h2>${ic('casa')}Date de contact</h2><div class="grila">
+        <div class="f"><label for="c-email">E-mail</label><input id="c-email" value="${esc(S.profil.email)}" readonly></div>${c('phone', 'Număr de telefon', { tip: 'tel', atribute: 'autocomplete="tel" placeholder="+40"' })}</div></section>
+      </fieldset>${salveaza()}${butoanePas('dosar')}</form>`;
+  },
+
+  studii() {
+    const s = S.profil.studii;
+    const niveluri = s.niveluri ?? {};
+    const gata = etape()[1][3];
+    const diploma = S.doc.documente.find((d) => d.tip === 'high_school_diploma');
+    const ani = [['', 'Selectează'], ...Array.from({ length: new Date().getFullYear() + 2 - 1990 }, (_, i) => new Date().getFullYear() + 1 - i)];
+    const nivel = (id, t, icon) => `<details class="card studiu"><summary>${ic(icon, 41)}<div><h3>${t}</h3><p class="mic">${esc(niveluri[id]?.institutie || `Adaugă detaliile studiilor de ${t.toLowerCase()}`)}</p></div>${ic('plus29', 29)}</summary>
+      <div class="mare">${camp(id + '.institutie', 'Instituția', niveluri[id]?.institutie)}${camp(id + '.an', 'Anul absolvirii', niveluri[id]?.an, { optiuni: ani })}${camp(id + '.medie', 'Media', niveluri[id]?.medie?.toString().replace('.', ','), { atribute: 'inputmode="decimal"' })}</div></details>`;
+    return `${pas(2, 'Studii și diplome', 'Adaugă informațiile despre<br>studiile absolvite.')}
+      ${nota() ? `<div style="height:16px"></div>${info(nota())}` : ''}
+      <form id="f-studii" novalidate style="display:contents"><fieldset${blocat()}>
+      <details class="card studiu bac"${gata ? '' : ' open'}><summary>${ic('certificat', 46.4)}<div><div class="linie"><h3>Bacalaureat</h3>${gata ? `<span class="et">${ic('bifa11', 11)}Completat</span>` : ''}</div><p class="mic inchis">${esc(s.highSchool || 'Adaugă detaliile studiilor')}</p></div><span class="sageata">${ic('jos', 15, 8)}</span></summary>
+        <div class="mare">${camp('bacStatus', 'Nivel de studii', s.bacStatus ?? 'Promovat', { steluta: true, optiuni: [['Promovat', 'Bacalaureat'], ['În curs', 'Bacalaureat în curs'], ['Nepromovat', 'Bacalaureat nepromovat']] })}
+        ${camp('highSchool', 'Liceu/Colegiu', s.highSchool, { steluta: true })}${camp('graduationYear', 'Anul absolvirii', s.graduationYear, { steluta: true, optiuni: ani })}
+        ${camp('bacAverage', 'Media la bacalaureat', s.bacAverage?.toFixed(2).replace('.', ','), { steluta: true, atribute: 'inputmode="decimal"' })}</div></details>
+      </fieldset>
+      ${diploma || !S.eu.doarVizualizare ? `<button type="button" class="zona" data-fa="diploma"${S.eu.doarVizualizare ? ' disabled' : ''}>${ic('iesire', 26)}${diploma ? esc(diploma.nume) : 'Încarcă diploma de bacalaureat'}</button>` : ''}
+      ${salveaza()}<div style="height:27px"></div>
+      <fieldset${blocat()}>${nivel('colegiu', 'Colegiu', 'banca41')}${nivel('licenta', 'Licență', 'toca41')}${nivel('master', 'Master', 'sul41')}</fieldset>
+      ${butoanePas('personale')}</form>`;
+  },
+
+  social() {
+    const s = S.profil.social ?? { declarat: null, categorii: [] };
+    return `${pas(3, 'Situația socială', 'Completează informațiile despre categoria ta socială, dacă te încadrezi într-una dintre acestea.')}
+      ${nota() ? `<div style="height:16px"></div>${info(nota())}` : ''}
+      <form id="f-social" novalidate style="display:contents"><fieldset${blocat()}>
+      <div class="cutie" style="min-height:71px;padding:6px 10px;margin-top:16px">${ic('alerta', 26)}<div><b>Informații importante</b><p class="mic">Unele universități oferă facilități sau locuri speciale pentru anumite categorii.</p></div></div>
+      <div class="card raspuns" role="radiogroup" aria-label="Te încadrezi într-o categorie specială?"><b>Te încadrezi într-o categorie specială?</b>
+        <label><input type="radio" name="declarat" value="da"${s.declarat === true ? ' checked' : ''}>Da, doresc să declar o situație specială</label>
+        <label><input type="radio" name="declarat" value="nu"${s.declarat === false ? ' checked' : ''}>Nu mă încadrez într-o categorie specială</label></div>
+      <div class="cutie" style="min-height:71px;padding:6px 10px">${ic('userplin', 26)}<div><b>Selectează categoriile aplicabile</b><p class="mic">Poți bifa una sau mai multe opțiuni în funcție de situația ta.</p></div></div>
+      <div class="card categorii">${CATEGORII.map(([id, t]) => `<label><input type="checkbox" role="switch" class="com" value="${id}"${s.categorii.includes(id) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      </fieldset>${salveaza()}
+      <div style="height:23px"></div><div class="cutie info" style="margin:0 -10px 0 0">${ic('atentie')}<p>Documentele justificative vor fi încărcate la categoria Documente.</p></div>
+      ${butoanePas('studii')}</form>`;
+  },
+
+  documente() {
+    const { tipuri, documente } = S.doc;
+    const are = (t) => documente.some((d) => d.tip === t.cod);
+    // din grupul diploma / adeverinta aratam doar ce are candidatul, altfel diploma
+    const obligatorii = tipuri.filter((t) => t.cerut && (!t.grup || are(t) || !tipuri.some((x) => x.grup === t.grup && x !== t && (are(x) || tipuri.indexOf(x) < tipuri.indexOf(t)))));
+    const special = tipuri.filter((t) => t.cod === 'special_status_proof');
+    const alte = tipuri.filter((t) => !obligatorii.includes(t) && !special.includes(t));
+    const randuri = (lista) => lista.map(randDocument).join('');
+    return `${pas(4, 'Documente', 'Încarcă documentele necesare în format<br>PDF, JPG sau PNG (max. 10 MB / fișier).')}
+      <section class="docs"><div class="cutie">${ic('alerta', 26)}<div><b>Documente obligatorii</b><p class="mic">Aceste documente se cer la toate universitățile</p></div></div>${randuri(obligatorii)}</section>
+      <section class="docs special"><div class="cutie">${ic('alerta', 26)}<div><b>Documente pentru situația socială</b><p class="mic">Aceste documente demonstrează apartenența la o anumită categorie socială specială</p></div></div>${randuri(special)}</section>
+      ${alte.some(are) ? `<section class="docs alte">${randuri(alte.filter(are))}</section>` : ''}
+      <div class="zona modifica" style="margin-top:73px">${ic('iesire', 26)}Încarcă alt document
+        <select data-schimb="alt-document" aria-label="Încarcă alt document"><option value="">Alege tipul documentului</option>${alte.filter((t) => documente.filter((d) => d.tip === t.cod).length < t.maxFisiere).map((t) => `<option value="${t.cod}">${esc(t.denumire)}</option>`).join('')}</select></div>
+      <form id="f-documente" style="display:contents">${butoanePas('social')}</form>`;
+  },
+
+  confirmare() {
+    const p = S.profil.datePersonale;
+    const s = S.profil.studii;
+    const e = etape();
+    const dl = (perechi) => `<dl>${perechi.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v || 'Necompletat')}</dd></div>`).join('')}</dl>`;
+    const sectiuni = [
+      ['user29', 'Date personale', e[0][3], dl([['Nume', p.lastName], ['Prenume', p.firstName], ['Data nașterii', p.birthDate && ziua(p.birthDate)], ['Cetățenie', p.citizenship && TARI.of(p.citizenship)], ['Localitate', p.addressLocality], ['Adresă', p.addressStreet], ['E-mail', S.profil.email], ['Telefon', p.phone]]), 'personale'],
+      ['toca29', 'Studii și diplome', e[1][3], dl([['Liceu/Colegiu', s.highSchool], ['Anul absolvirii', s.graduationYear], ['Bacalaureat', s.bacStatus], ['Media', s.bacAverage?.toFixed(2).replace('.', ',')]]), 'studii'],
+      ['doc29', 'Documente', e[3][3], dl(S.doc.documente.map((d) => [S.doc.tipuri.find((t) => t.cod === d.tip)?.denumire ?? d.tip, d.nume])), 'documente'],
+    ];
+    const lipsa = e.filter((x) => !x[3]);
+    return `${pas(4, 'Confirmare', 'Verifică informațiile și trimite dosarul.')}
+      <div style="height:33px"></div>
+      ${sectiuni.map(([i, t, gata, continut, id]) => `<details class="card verif"><summary>${ic(i, 29)}<b>${t}</b>${gata ? `<span class="v">${ic('bifaplina', 28)}</span><span class="ascuns">Completat</span>` : `<a class="et rau" href="#${id}">De completat</a>`}<span class="sageata">${ic('jos', 15, 8)}</span></summary>${continut}</details>`).join('')}
+      <div style="height:42px"></div>
+      ${lipsa.length ? `<div class="cutie">${ic('atentie26', 26)}<p>Mai ai de completat: ${lipsa.map((x) => `<a class="link" href="#${x[0]}">${x[1]}</a>`).join(', ')}.</p></div>`
+        : `<div class="cutie bine">${ic('bifa', 26)}<p>Dosarul este complet și poate fi folosit pentru candidaturi.</p></div>`}
+      <form id="f-confirmare" style="display:contents">${butoanePas('documente')}</form>`;
+  },
+
+  programe() {
+    const cicluri = [['', 'Toate'], ['Licență', 'Licență'], ['Master', 'Master'], ['Doctorat', 'Doctorat']];
+    return `${titlu('Programe de studiu', 'Caută universități și specializări care ți se potrivesc.')}
+      <div class="cauta">${ic('cauta', 18)}<input type="search" data-cauta aria-label="Caută universitate sau program" placeholder="Caută universitate sau program" value="${esc(S.cauta)}"></div>
+      <div class="filtre" role="group" aria-label="Ciclul de studii">${cicluri.map(([v, t]) => `<button type="button" data-fa="filtru" data-v="${v}" aria-pressed="${S.filtru === v}">${t}</button>`).join('')}</div>
+      <div id="programe-lista">${listaPrograme()}</div>`;
+  },
+
+  candidaturi() {
+    const inLucru = S.aplicatii.filter(deLucru);
+    const trimise = S.aplicatii.filter((a) => !deLucru(a));
+    const lista = { toate: S.aplicatii, lucru: inLucru, trimise }[S.tab];
+    return `${titlu('Candidaturile mele', 'Urmărește stadiul aplicațiilor tale.')}
+      <div class="taburi" role="group" aria-label="Stadiul candidaturii">${[['toate', 'Toate'], ['lucru', `În lucru (${inLucru.length})`], ['trimise', `Trimise (${trimise.length})`]].map(([v, t]) => `<button type="button" data-fa="tab" data-v="${v}" aria-pressed="${S.tab === v}">${t}</button>`).join('')}</div>
+      ${lista.map(cardCandidatura).join('') || '<p class="gol">Nicio candidatură aici. Apasă „Depune dosar” ca să alegi o universitate.</p>'}
+      <a class="b" style="margin-top:23px" href="#depunere">Depune dosar${ic('sageata', 22)}</a>`;
+  },
+
+  depunere() {
+    return `${titlu('Alege ciclul de studii', 'Pentru ce ciclu de studii dorești să aplici?').replace('class="sub"', 'class="sub" style="max-width:none"')}
+      ${[['Licență', 'toca28'], ['Master', 'sul'], ['Doctorat', 'microscop']].map(([c, i]) => `<section class="card ciclu"><span class="rotund">${ic(i, 28)}</span><h3>Admitere: ${c}</h3><p>Anul de studii ${AN}</p>
+        <p>Acum urmează să selectezi universitățile și specialitățile la care vrei să te înscrii. Poți aplica la cel mult 3 universități și la cel mult 3 specializări la fiecare din ele.</p>
+        <a class="mini plin" href="#creare/${encodeURIComponent(c)}">Depune dosar${ic('sageata', 11)}</a></section>`).join('')}
+      ${dosareTrimise().map(cardDosar).join('')}`;
+  },
+
+  creare: ecranCreare,
+  previzualizare: ecranPrevizualizare,
+
+  profil() {
+    const randuri = [['personale', 'user', 'Datele contului'], ['parola', 'cheie', 'Schimbă parola'], ['', 'clopot', 'Notificări'], ['confidentialitate', 'scut24', 'Confidențialitate'], ['ajutor', 'ajutor', 'Ajutor și suport']];
+    return `<h1 tabindex="-1" style="margin-top:24px">Profilul meu</h1>
+      <section class="card eu"><span class="avatar" aria-hidden="true">${initiale()}</span><div><b class="t20">${esc(nume() || 'Cont nou')}</b><p>Candidat</p><p>${esc(S.eu.email)}</p></div></section>
+      <div class="card setari">${randuri.map(([id, i, t]) => (id === '' ? `<label>${ic(i)}<span>${t}</span><input type="checkbox" role="switch" class="com" data-schimb="notificari"${cuNotificari() ? ' checked' : ''}></label>`
+        : AJUTOR[id] ? `<button type="button" data-fa="ajutor" data-v="${id}">${ic(i)}<span>${t}</span>${ic('gt', 18)}</button>` : `<a href="#${id}">${ic(i)}<span>${t}</span>${ic('gt', 18)}</a>`)).join('')}</div>
+      <button type="button" class="iesire" data-iesire>${ic('iesire', 26)}Deconectare</button>`;
+  },
+
+  parola() {
+    return `<div class="titlu-pas"><a href="#profil" aria-label="Înapoi">${ic('inapoi')}</a><p class="t20">Profilul meu</p></div>
+      <h1 tabindex="-1" style="margin-top:45px">Schimbă parola</h1>
+      <p class="sub" style="max-width:301px;margin-bottom:27px">Parola nouă trebuie să aibă cel puțin 8 caractere, o literă și o cifră.</p>
+      ${S.eu.doarVizualizare ? info(nota()) : `<form id="f-parola" novalidate style="display:grid;gap:14px">
+        ${campAuth('s-veche', 'parolaVeche', 'Parola actuală', 'lacat', { tip: 'password', auto: 'current-password' })}${campAuth('s-noua', 'parola', 'Parola nouă', 'lacat', { tip: 'password', auto: 'new-password' })}${campAuth('s-confirmare', 'confirmare', 'Confirmare parolă', 'lacat', { tip: 'password', auto: 'new-password' })}
+        <div style="height:10px"></div>${buton('Schimbă parola')}</form>`}`;
+  },
+};
+// ecranele cu meniul de jos, fiecare cu itemul lui activ
+Object.assign(ECRANE.acasa, { meniu: 'acasa', fundal: campus('left:-11px;top:118px;width:485px;height:324px') });
+for (const [e, m] of [['dosar', 'dosar'], ['programe', 'programe'], ['candidaturi', 'candidaturi'], ['depunere', 'candidaturi'], ['creare', 'candidaturi'], ['previzualizare', 'candidaturi'], ['profil', 'profil']]) ECRANE[e].meniu = m;
+ECRANE.profil.faraCont = true;
+
+const AN = '2026-2027';
+const AJUTOR = {
+  confidentialitate: 'Dosarul îl vezi doar tu. După ce trimiți o candidatură, îl vede și facultatea aleasă. Proiect demonstrativ: folosește doar date fictive.',
+  ajutor: 'Completează etapele din Dosar, apoi alege universitatea din Candidaturi, cu „Depune dosar”.',
+};
+const CATEGORII = [
+  ['orfan', 'Ați rămas fără ocrotire părintească?'], ['familie_numeroasa', 'Sunteți dintr-o familie cu 3 sau mai mulți copii?'], ['rom', 'Proveniți dintr-o familie de romi?'],
+  ['dizabilitate', 'Aveți grad de dizabilitate sever sau accentuat care vă permite urmarea studiilor la universitatea și specialitatea aleasă?'],
+  ['copil_dizabilitate', 'Aveți copil/copii cu grad de dizabilitate la întreținere?'],
+];
+// codurile de tara pe care le stie browserul, aceeasi regula ca pe server
+const TARI = new Intl.DisplayNames(['ro'], { type: 'region' });
+let listaTari;
+function tari() {
+  if (listaTari) return listaTari;
+  const L = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  listaTari = L.flatMap((a) => L.map((b) => a + b)).filter((c) => !['EU', 'EZ', 'UN', 'ZZ', 'QO'].includes(c) && TARI.of(c) !== c)
+    .map((c) => [c, TARI.of(c)]).sort((x, y) => x[1].localeCompare(y[1], 'ro'));
+  return listaTari;
+}
+
+// ---------- documente ----------
+const erori = {}; // mesajul de sub un tip de document
+function randDocument(t) {
+  const docs = S.doc.documente.filter((d) => d.tip === t.cod);
+  const incarca = (atr) => `<button type="button" class="stare rea modifica" ${atr}>${ic('nor', 11)}Încarcă</button>`;
+  const sub = erori[t.cod] ? `<small class="gresit" role="alert">${esc(erori[t.cod])}</small>` : '';
+  const denumire = t.cerut ? esc(t.denumire).replace(/\S+$/, `<span>$&${stea}</span>`) : esc(t.denumire);
+  const gol = `<div class="doc">${ic('doc', 27)}<p>${denumire}${sub || '<small>Niciun fișier încărcat</small>'}</p>${t.cerut ? `<span class="stare rea">${ic('alerta', 9.667)}Lipsește</span>` : ''}${incarca(`data-fa="incarca" data-tip="${t.cod}"`)}</div>`;
+  return docs.map((d) => `<div class="doc">${ic('doc', 27)}<p>${denumire}<small>${esc(d.nume)} (${marime(d.marime)})</small>${sub}</p>
+      <span class="stare${d.status === 'Respins' ? ' rea' : ''}">${ic(d.status === 'Respins' ? 'alerta' : 'bifaplina', 9.667)}${esc(d.status)}</span>
+      <details class="mai"><summary aria-label="Opțiuni pentru ${esc(d.nume)}">${ic('puncte', 17)}</summary><div><a href="/api/documents/${d.id}/fisier" target="_blank" rel="noopener">Vezi</a>
+        <button type="button" class="modifica" data-fa="incarca" data-tip="${t.cod}" data-id="${d.id}">Înlocuiește</button>${docs.length < t.maxFisiere ? `<button type="button" class="modifica" data-fa="incarca" data-tip="${t.cod}">Adaugă alt fișier</button>` : ''}
+        <button type="button" class="sterge modifica" data-fa="sterge-doc" data-id="${d.id}" data-nume="${esc(d.nume)}">Șterge</button></div></details></div>`).join('') || gol;
+}
+// verificarea rapida din browser; serverul verifica oricum din nou tipul real si marimea
+function verificaFisier(f) {
+  if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) return 'Formatul fișierului nu este acceptat. Folosește PDF, JPG sau PNG.';
+  if (f.size > 10 * 1048576) return 'Fișierul depășește 10 MB.';
+  if (!f.size) return 'Fișierul nu poate fi deschis.';
+}
+let tinta = null; // { tip, id, inainte }: ce incarcam dupa alegerea fisierului
+function alegeFisier(t) { tinta = t; $('#fisier').click(); }
+$('#fisier').onchange = async (e) => {
+  const f = e.target.files[0];
+  const t = tinta;
+  e.target.value = '';
+  if (!f || !t) return;
+  if (t.inainte && !await t.inainte()) return;
+  delete erori[t.tip];
+  let eroare = verificaFisier(f);
+  if (!eroare) {
+    mesaj('Se încarcă fișierul…', 'bine');
+    const r = await fetch(t.id ? '/api/documents/' + t.id : '/api/documents?tip=' + encodeURIComponent(t.tip), {
+      method: t.id ? 'PUT' : 'POST', body: f,
+      headers: { 'Content-Type': f.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(f.name) },
+    }).catch(() => null);
+    const body = await r?.json().catch(() => ({})) ?? {};
+    if (r?.status === 401) return bun(r);
+    if (r?.ok) { S.doc = body; mesaj(body.avertizare || (t.id ? 'Documentul a fost înlocuit.' : 'Documentul a fost încărcat.'), body.avertizare ? '' : 'bine'); }
+    else eroare = body.eroare || 'Serverul nu răspunde. Încearcă din nou.';
+  }
+  if (eroare) { erori[t.tip] = eroare; mesaj(eroare); }
+  deseneaza();
+};
+
+// ---------- programe ----------
+const faraDiacritice = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const luna = (iso, cu) => new Date(iso + 'T12:00').toLocaleDateString('ro-RO', cu);
+function perioada(p) {
+  if (!p.termen) return 'Fără termen';
+  if (!p.deschis) return 'Înscrierea s-a încheiat pe ' + luna(p.termen, { day: 'numeric', month: 'long', year: 'numeric' });
+  const pana = luna(p.termen, { day: 'numeric', month: 'long', year: 'numeric' });
+  if (!p.inscriereDeLa) return 'până la ' + pana;
+  return luna(p.inscriereDeLa, p.inscriereDeLa.slice(0, 7) === p.termen.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' }) + ' - ' + pana;
+}
+function listaPrograme() {
+  const cuvinte = faraDiacritice(S.cauta).split(/\s+/);
+  const gasite = (S.programe ?? []).filter((p) => (!S.filtru || p.ciclu === S.filtru) && cuvinte.every((c) => faraDiacritice([p.universitate, p.facultate, p.denumire, p.oras].join(' ')).includes(c)));
+  return gasite.map((p) => `<article class="card prog"><details><summary><span class="rotund">${ic('banca', 28)}</span><h3>${esc(p.universitate)}</h3><p>${esc(p.denumire)} (${esc(p.ciclu)})</p>
+      <p class="unde">${ic('loc', 15.4)}<span>${esc(p.oras)}</span>${ic('ceas', 15.4)}<span>${p.durata} ani</span></p></summary>
+      <div class="perioada"><span class="rotund">${ic('calendar23', 23.3)}</span>Perioada de înscriere:<b>${perioada(p)}</b>${p.regulament ? `<a href="${esc(p.regulament)}" target="_blank" rel="noopener">Regulament${ic('inapoi', 15)}</a>` : ''}</div></details>
+      <button type="button" class="semn modifica" data-fa="salveaza-program" data-cod="${esc(p.cod)}" aria-pressed="${Boolean(p.salvat)}" aria-label="Păstrează ${esc(p.denumire)}, ${esc(p.universitate)}">${ic('semn')}</button></article>`).join('') || '<p class="gol">Niciun program găsit.</p>';
+}
+
+// ---------- candidaturi ----------
+const deLucru = (a) => ['Ciornă', 'Completări cerute'].includes(a.status);
+const ETICHETE = { 'Ciornă': ['În lucru', 'lucru'], 'Trimisă': ['Trimis', ''], 'În verificare': ['În verificare', 'lucru'], 'Completări cerute': ['Completări cerute', 'rau'], 'Validată': ['Validat', ''], 'Respinsă': ['Respins', 'rau'] };
+// din ce se cere la ciclul respectiv: date personale, studii si documentele obligatorii
+function procent(a) {
+  const total = 2 + new Set(S.doc.tipuri.filter((t) => t.cerut).map((t) => t.grup ?? t.cod)).size;
+  return Math.max(0, Math.round(100 * (1 - a.deCompletat.length / total)));
+}
+const PAS_ECRAN = { 1: 'personale', 2: 'studii', 3: 'documente' };
+function cardCandidatura(a) {
+  const [text, clasa] = ETICHETE[a.status];
+  const actiuni = deLucru(a) ? `<div class="modifica">${a.deCompletat.length || (a.status === 'Ciornă' && !a.deschis) ? '' : `<button type="button" class="mini plin" data-fa="trimite" data-id="${a.id}" data-nume="${esc(a.denumire)}">${a.status === 'Ciornă' ? 'Trimite candidatura' : 'Trimite din nou'}</button>`}
+    ${a.status === 'Ciornă' ? `<button type="button" class="mini" data-fa="sterge-ciorna" data-id="${a.id}">Șterge ciorna</button>` : ''}</div>` : '';
+  return `<details class="card prog cand"><summary><span class="rotund">${ic('toca28', 28)}</span><h3>${esc(a.universitate)}</h3><p>${esc(a.denumire)} - ${esc(a.ciclu)}</p>
+      <span class="et ${clasa}">${clasa ? '' : ic('bifa11c', 11)}${text}</span>
+      ${a.status === 'Ciornă' ? `<p class="proc">${procent(a)}% completat</p><div class="bara"><i style="width:${procent(a)}%"></i></div>` : `<p class="la">Trimis pe ${dataScurta(a.trimisaLa)}</p>`}${ic('gt', 18)}</summary>
+    <div class="mai-mult"><p>${esc(a.facultate)}${a.termen ? `<br>Înscriere până la ${ziua(a.termen)}` : ''}</p>${a.motiv ? `<p><b>Mesajul facultății:</b> ${esc(a.motiv)}</p>` : ''}
+      ${a.deCompletat.length ? `<p><b>Mai ai de completat:</b></p><ul>${a.deCompletat.map((x) => `<li><a class="link" href="#${PAS_ECRAN[x.pas] ?? 'dosar'}">${esc(x.text)}</a></li>`).join('')}</ul>` : ''}
+      ${a.status === 'Ciornă' && !a.deschis ? '<p>Perioada de înscriere s-a încheiat.</p>' : ''}${actiuni}</div></details>`;
+}
+
+// ---------- depunerea dosarului: universitate, specialitati, optiuni ----------
+const FORMA = 'Învățământ cu frecvență';
+const codLimba = (l = '') => ({ 'Română': 'RO', 'Engleză': 'EN', 'Franceză': 'FR', 'Germană': 'DE', 'Maghiară': 'HU' }[l] ?? l.slice(0, 2));
+// candidaturile unui ciclu la o universitate formeaza un dosar
+function dosareTrimise() {
+  const g = new Map();
+  for (const a of S.aplicatii) { const k = a.ciclu + '|' + a.universitate; g.set(k, [...(g.get(k) ?? []), a]); }
+  return [...g.values()];
+}
+const optiuniDosar = (lista) => lista.flatMap((a) => (a.optiuni?.length ? a.optiuni : [{ prioritate: 99, finantare: a.finantare ?? programul(a.program)?.finantare }]).map((o) => ({ ...o, a }))).sort((x, y) => x.prioritate - y.prioritate);
+function cardDosar(lista) {
+  const [a] = lista;
+  const ciorna = lista.every((x) => x.status === 'Ciornă');
+  const stare = ciorna ? 'În lucru' : lista.some((x) => ['Trimisă', 'În verificare'].includes(x.status)) ? 'În curs de validare' : ETICHETE[a.status][0];
+  return `<section class="card uni"><header><span class="patrat">${ic('banca', 28)}</span><b>${esc(a.universitate)}</b><em>${stare.toUpperCase()}</em></header>
+    <ol class="lista">${optiuniDosar(lista).map((o, i) => `<li><span>${i + 1}. ${esc(o.a.denumire)}</span><span>${esc(o.a.forma ?? FORMA)} / ${esc(o.finantare)}</span><span>${esc(codLimba(o.a.limba ?? programul(o.a.program)?.limba))}</span></li>`).join('')}</ol>
+    <footer>Admitere: ${esc(a.ciclu)} | Anul de studii: ${esc(a.an)}${ciorna ? `<a class="mini modifica" href="#creare/${encodeURIComponent(a.ciclu + '/' + a.universitate)}">Editează</a>` : `<a class="mini" href="#candidaturi">Vezi</a>`}</footer></section>`;
+}
+
+function dosarNou(ciclu, universitate) {
+  const vechi = S.aplicatii.filter((a) => a.ciclu === ciclu && a.universitate === universitate && a.status === 'Ciornă');
+  return { ciclu, universitate: universitate ?? '', vechi: vechi.map((a) => a.id), cazare: vechi.some((a) => a.cazare), ordine: null,
+    specialitati: vechi.length ? vechi.map((a) => ({ program: a.program, optiuni: a.optiuni?.length ? a.optiuni.map((o) => o.finantare) : [''] })) : [{ program: '', optiuni: [''] }] };
+}
+// programele care se pot alege: deschise si la care nu exista deja o candidatura
+const deAles = (n) => (S.programe ?? []).filter((p) => p.ciclu === n.ciclu && p.deschis && (!p.aplicat || S.aplicatii.some((a) => n.vechi.includes(a.id) && a.program === p.cod)));
+const finantari = (p) => (p ? p.finantare.split('/').map((x) => x.trim()) : []);
+const programul = (cod) => S.programe?.find((p) => p.cod === cod);
+const DOCUMENT_STUDII = { 'Licență': 'BAC (diploma de bacalaureat)', Master: 'Diplomă de licență', Doctorat: 'Diplomă de master' };
+
+function ecranCreare() {
+  const [, ciclu = 'Licență', uni] = ecranCurent();
+  if (S.nou?.ciclu !== ciclu || (uni && S.nou.universitate !== uni)) S.nou = dosarNou(ciclu, uni);
+  const n = S.nou;
+  const toate = deAles(n);
+  const ale = toate.filter((p) => p.universitate === n.universitate);
+  const alege = (id, eticheta, valoare, optiuni, atr) => camp(id, eticheta, valoare, { steluta: true, optiuni, atribute: `data-schimb="nou" ${atr}` });
+  const spec = (s, i) => {
+    const p = ale.find((x) => x.cod === s.program);
+    const cheie = (x) => x.facultate + '|' + x.denumire;
+    const libere = ale.filter((x) => x.cod === s.program || !n.specialitati.some((y) => y.program === x.cod));
+    const nume = [...new Map(libere.map((x) => [cheie(x), x.denumire]))].map(([k, t]) => [libere.find((x) => cheie(x) === k && (x.cod === s.program || !p || cheie(p) !== k)).cod, t]);
+    const opt = (j) => [['', 'Selectează'], ...finantari(p).filter((f) => f === s.optiuni[j] || !s.optiuni.includes(f)).map((f) => [f, `${p.forma ?? FORMA} / ${f}`])];
+    return `<div class="spec"><b>Specialitate Nr.${i + 1}${i ? `<button type="button" class="mini" data-fa="scoate-spec" data-i="${i}">Șterge</button>` : ''}</b>
+      ${alege(`spec-${i}`, 'Program de studii', s.program, [['', 'Selectează'], ...nume], `data-i="${i}" data-ce="program"`)}
+      <div class="doi">${alege(`limba-${i}`, 'Limba de studii', s.program, p ? libere.filter((x) => cheie(x) === cheie(p)).map((x) => [x.cod, x.limba]) : [['', '']], `data-i="${i}" data-ce="program"`)}
+        ${s.optiuni.map((o, j) => alege(`opt-${i}-${j}`, j ? `Opțiunea ${j + 1}` : 'Opțiuni', o, opt(j), `data-i="${i}" data-j="${j}" data-ce="optiune"`)).join('')}</div>
+      <p class="nota">${ic('atentie', 5.5)}Puteți selecta mai multe opțiuni per specialitate.</p>
+      <button type="button" class="optiune" data-fa="adauga-optiune" data-i="${i}">${ic('plus', 13)}Adaugă opțiune</button></div>`;
   };
+  return `${titlu('Creare dosar', 'Selectați instituția de învățământ și specialitățile.').replace('class="sub"', 'class="sub" style="max-width:none"')}
+    <form id="f-creare" novalidate><section class="card bloc"><header>${ic('bifa15', 15)}<b>Selectați instituția de învățământ</b><p>Selectați instituția de învățământ către care doriți să trimiteți acest dosar, precum și documentul de studii corespunzător. Pentru fiecare instituție este necesar un dosar separat.</p></header>
+      <div class="campuri">${alege('uni', 'Instituție de învățământ', n.universitate, [['', 'Selectează'], ...new Set(toate.map((p) => p.universitate))], 'data-ce="universitate"')}
+      ${camp('document', 'Document de studii', '', { steluta: true, optiuni: [DOCUMENT_STUDII[ciclu]] })}</div></section>
+    <section class="card bloc"><header style="padding-bottom:24px"><i></i><b>Alegeți specialități</b><p>Selectați specialitatea dorită și opțiunile asociate, puteți alege toate opțiunile disponibile pentru fiecare specialitate.</p></header>
+      ${n.specialitati.map(spec).join('')}
+      ${n.specialitati.length < 3 ? `<button type="button" class="spec-noua" data-fa="adauga-spec">${ic('plus', 8)}Adaugă specialitate</button>` : '<div style="height:12px"></div>'}</section>
+    <div class="jos-dreapta"><button type="button" class="mini" data-fa="anuleaza">Anulează</button><button class="mini plin">Previzualizați aplicațiile${ic('sageata', 11)}</button></div></form>`;
+}
+
+const ACORDURI = ['În cazul în care nu se formează grupă academică în limba de studii solicitată, instituția își rezervă dreptul de a vă propune să vă încadreze în grupă academică cu altă limbă de predare.', 'În cazul în care condiția specială nu a fost validată, universitatea poate să ceară achitarea dosarului.', 'Nu am absolvit o altă instituție de învățământ superior la buget.'];
+function ecranPrevizualizare() {
+  const n = S.nou;
+  if (!n?.ordine) return `${titlu('Creare dosar', 'Nu ai ales încă nicio specialitate.')}<a class="b" style="margin-top:24px" href="#depunere">Alege ciclul de studii${ic('sageata', 22)}</a>`;
+  return `${titlu('Creare dosar', 'Vizualizați opțiunile alese.')}
+    <form id="f-previzualizare" novalidate><section class="card prev"><header><span class="patrat">${ic('banca', 28)}</span>${esc(n.universitate)}</header>
+      <h3>Prioritizează opțiunile specialităților</h3>
+      <p class="text">Aranjează opțiunile selectate în funcție de preferințele tale personale. Instituțiile de învățământ vor analiza dosarul în ordinea stabilită aici, începând cu prima opțiune.<br>Folosește funcția de tragere și plasare pentru a seta ordinea de prioritate.</p>
+      <ol class="lista" id="ordine">${randuriOrdine()}</ol>
+      <p class="ac">Acorduri obligatorii${stea}</p>${ACORDURI.map((t) => `<label class="bifa"><input type="checkbox" data-acord>${t}</label>`).join('')}
+      <p class="ac">Acorduri suplimentare</p><label class="bifa"><input type="checkbox" data-schimb="cazare"${n.cazare ? ' checked' : ''}>Am nevoie de cazare</label></section>
+    <div class="jos-dreapta" style="margin-top:21px;gap:12px"><button type="button" class="mini" data-fa="inapoi-creare">Anulează</button><button class="mini plin">Salvați datele${ic('sageata', 11)}</button></div></form>`;
+}
+const randuriOrdine = () => S.nou.ordine.map((o, i) => { const p = programul(o.program); return `<li data-i="${i}"><button type="button" aria-label="Opțiunea ${i + 1}, ${esc(p.denumire)}: mută cu săgețile sus și jos">${ic('puncte', 10)}${ic('puncte', 10)}</button><span>${i + 1}. ${esc(p.denumire)}</span><span>${esc(p.forma ?? FORMA)} / ${esc(o.finantare)}</span><span>${esc(codLimba(p.limba))}</span></li>`; }).join('');
+function muta(de, la) {
+  const o = S.nou.ordine;
+  if (la < 0 || la >= o.length || la === de) return false;
+  o.splice(la, 0, ...o.splice(de, 1));
+  $('#ordine').innerHTML = randuriOrdine();
+  return true;
+}
+// tragerea merge si cu degetul: pointer events, nu drag and drop nativ
+let tras = null;
+addEventListener('pointerdown', (e) => {
+  const li = e.target.closest('#ordine li');
+  if (li) { e.preventDefault(); tras = Number(li.dataset.i); li.classList.add('tras'); }
+});
+addEventListener('pointermove', (e) => {
+  if (tras == null) return;
+  const li = document.elementFromPoint(e.clientX, e.clientY)?.closest('#ordine li');
+  const la = Number(li?.dataset.i);
+  if (li && muta(tras, la)) { tras = la; $('#ordine').children[la].classList.add('tras'); }
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { tras = null; $('.tras')?.classList.remove('tras'); });
+addEventListener('keydown', (e) => {
+  const li = e.target.closest?.('#ordine li');
+  const pas = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!li || !pas) return;
+  e.preventDefault();
+  const la = Number(li.dataset.i) + pas;
+  if (muta(la - pas, la)) $('#ordine').children[la].querySelector('button').focus();
 });
 
-$('#programs-list').onclick = async (e) => {
-  const b = e.target.closest('[data-apply]');
-  if (!b) return;
-  b.disabled = true;
-  const r = await api('POST', '/api/applications', { program: b.dataset.apply });
-  b.disabled = false;
-  if (!raspunsBun(r)) return;
-  showTab('candidaturi');
-  profileMessage('Candidatura a fost salvată ca ciornă. O poți trimite când dosarul este complet.', 'ok');
-};
-
-async function loadApplications() {
-  const r = await api('GET', '/api/applications');
-  if (!raspunsBun(r)) return;
-  $('#applications-list').innerHTML = r.body.candidaturi.map((a) => {
-    const ciorna = a.status === 'Ciornă';
-    return `
-    <article class="list-item">
-      <div>
-        <h2>${esc(a.denumire)} (${esc(a.ciclu)})</h2>
-        <p>${esc(a.universitate)}</p>
-        <p><span class="badge ${statusClasa(a.status)}">${esc(a.status)}</span>
-          ${a.trimisaLa ? 'pe ' + dataOra(a.trimisaLa) : a.termen ? 'înscriere până la ' + ziua(a.termen) : ''}</p>
-        ${a.motiv ? `<p>Mesajul facultății: ${esc(a.motiv)}</p>` : ''}
-        ${a.deCompletat.length ? `<p>Mai ai de completat:</p><ul class="missing-list">${a.deCompletat.map((x) => `<li><button type="button" data-go-step="${x.pas}">${esc(x.text)}</button></li>`).join('')}</ul>` : ''}
-      </div>
-      ${ciorna ? `<span class="doc-actions">
-        ${!a.deschis ? '<span class="badge missing">Înscriere încheiată</span>' : a.deCompletat.length ? '' : `<button type="button" class="link-button primary" data-send="${a.id}" data-name="${esc(a.denumire)}">Trimite candidatura</button>`}
-        <button type="button" class="link-button danger" data-discard="${a.id}">Șterge ciorna</button>
-      </span>` : a.status === 'Completări cerute' ? `<span class="doc-actions">
-        <button type="button" class="link-button" data-go-step="3">Documente</button>
-        ${a.deCompletat.length ? '' : `<button type="button" class="link-button primary" data-send="${a.id}" data-name="${esc(a.denumire)}">Trimite din nou</button>`}
-      </span>` : ''}
-    </article>`;
-  }).join('') || '<p class="doc-intro">Nu ai nicio candidatură. Alege un program din fila Programe.</p>';
+// ---------- actiunile candidatului ----------
+async function salveazaProfil(form, url, date, continua) {
+  arataErori(form, {});
+  const r = await cuButonBlocat(form, () => api('PUT', url, { ...date, continua }));
+  if (r.status === 401) return bun(r);
+  if (r.status !== 200) { arataErori(form, r.body); return false; }
+  if (!await incarca()) return false;
+  if (!continua) mesaj(r.body.mesaj || 'Datele au fost salvate.', 'bine');
+  return true;
 }
-
-$('#applications-list').onclick = async (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.dataset.goStep) { showTab('dosar'); return showProfileStep(Number(b.dataset.goStep)); }
-  const trimite = b.dataset.send;
-  if (trimite && !confirm(`Trimiți candidatura la „${b.dataset.name}”? După trimitere, profilul nu mai poate fi modificat.`)) return;
-  b.disabled = true;
-  const r = trimite
-    ? await api('POST', `/api/applications/${trimite}/trimite`, {})
-    : await api('DELETE', '/api/applications/' + b.dataset.discard, {});
-  b.disabled = false;
-  if (!raspunsBun(r)) return;
-  await loadApplications();
-  profileMessage(trimite ? r.body.mesaj : 'Ciorna a fost ștearsă.', 'ok');
-  if (!trimite) return;
-  const profile = await api('GET', '/api/profile');
-  if (profile.status === 200) fillProfile(profile.body);
+const SALVARI = {
+  personale(form, continua) {
+    const d = dateForm(form);
+    return salveazaProfil(form, '/api/profile/date-personale', { ...d, phone: telefon(d.phone) }, continua);
+  },
+  studii(form, continua) {
+    const { niveluri: vechi, ...s } = S.profil.studii;
+    const d = dateForm(form);
+    const niveluri = {};
+    for (const n of ['colegiu', 'licenta', 'master']) {
+      const [institutie, an, medie] = ['institutie', 'an', 'medie'].map((k) => { const v = d[`${n}.${k}`]; delete d[`${n}.${k}`]; return v; });
+      niveluri[n] = institutie || an || medie ? { institutie, an: an ? Number(an) : null, medie: medie ? Number(medie.replace(',', '.')) : null } : null;
+    }
+    // tara si profilul liceului nu mai sunt in Figma; le pastram pe cele salvate
+    return salveazaProfil(form, '/api/profile/studii', { ...s, studyCountry: s.studyCountry ?? 'RO', track: s.track ?? 'Altul', ...d, graduationYear: d.graduationYear ? Number(d.graduationYear) : null, niveluri }, continua);
+  },
+  async social(form, continua) {
+    const ales = form.elements.declarat.value;
+    if (!ales) { mesaj('Alege dacă te încadrezi într-o categorie specială.'); return false; }
+    const categorii = [...form.querySelectorAll('.com:checked')].map((c) => c.value);
+    return salveazaProfil(form, '/api/profile/social', { declarat: ales === 'da', categorii: ales === 'da' ? categorii : [] }, continua);
+  },
 };
 
-// ---------- ADMITERE-92: operator si administrator ----------
+const FORMULARE = {
+  'f-personale': (f) => pasUrmator(f, 'personale', 'studii'),
+  'f-studii': (f) => pasUrmator(f, 'studii', 'social'),
+  'f-social': (f) => pasUrmator(f, 'social', 'documente'),
+  async 'f-documente'(f) {
+    if (S.eu.doarVizualizare) { location.hash = 'confirmare'; return; }
+    const r = await cuButonBlocat(f, () => api('POST', '/api/documents/verifica', {}));
+    if (r.status === 400 && r.body.deCompletat) {
+      mesaj(`<b>${esc(r.body.eroare)}</b><ul>${r.body.deCompletat.map((x) => `<li><a href="#${PAS_ECRAN[x.pas]}">${esc(x.text)}</a></li>`).join('')}</ul>`, '', true);
+      return;
+    }
+    if (bun(r) && await incarca()) location.hash = 'confirmare';
+  },
+  'f-confirmare': () => { location.hash = 'depunere'; },
+  async 'f-parola'(f) {
+    const r = await cuButonBlocat(f, () => api('POST', '/api/password', dateForm(f)));
+    if (r.status !== 200) return arataErori(f, r.body);
+    location.hash = 'profil';
+    setTimeout(() => mesaj(r.body.mesaj || 'Parola a fost schimbată.', 'bine'));
+  },
+  'f-creare'() {
+    const n = S.nou;
+    if (!n.universitate) return mesaj('Alege instituția de învățământ.');
+    if (n.specialitati.some((s) => !s.program || s.optiuni.some((o) => !o))) return mesaj('Alege programul și opțiunile pentru fiecare specialitate.');
+    n.ordine = n.specialitati.flatMap((s) => s.optiuni.map((finantare) => ({ program: s.program, finantare })));
+    location.hash = 'previzualizare';
+  },
+  async 'f-previzualizare'(f) {
+    const n = S.nou;
+    if (S.eu.doarVizualizare) return mesaj(nota());
+    if (f.querySelector('[data-acord]:not(:checked)')) return mesaj('Bifează toate acordurile obligatorii.');
+    await cuButonBlocat(f, async () => {
+      // la editare ciornele vechi se inlocuiesc
+      for (const id of n.vechi) if (!bun(await api('DELETE', '/api/applications/' + id, {}))) return;
+      n.vechi = [];
+      for (const program of new Set(n.ordine.map((o) => o.program))) {
+        const optiuni = n.ordine.map((o, i) => ({ ...o, prioritate: i + 1 })).filter((o) => o.program === program).map(({ prioritate, finantare }) => ({ prioritate, finantare }));
+        const r = await api('POST', '/api/applications', { program, optiuni, acorduri: true, cazare: n.cazare });
+        if (!bun(r)) return incarca();
+      }
+      Object.assign(S, { nou: null, programe: null, tab: 'toate' });
+      if (!await incarca()) return;
+      location.hash = 'candidaturi';
+      setTimeout(() => mesaj('Dosarul a fost salvat. Îl trimiți din cardul fiecărei candidaturi.', 'bine'), 50);
+    });
+  },
+};
+async function pasUrmator(form, nume, urmator) {
+  if (citire() || await SALVARI[nume](form, true)) location.hash = urmator;
+}
+$('#candidat').addEventListener('submit', (e) => { e.preventDefault(); FORMULARE[e.target.id]?.(e.target); });
+
+const ACTIUNI_CANDIDAT = {
+  salveaza: (b) => { const f = b.closest('form'); return SALVARI[f.id.slice(2)](f, false).then((ok) => ok && deseneaza()); },
+  merite: () => mesaj('Etapa „Merite speciale” nu este disponibilă încă.'),
+  diploma(b) {
+    const d = S.doc.documente.find((x) => x.tip === 'high_school_diploma');
+    const f = b.closest('form');
+    // serverul primeste documente abia dupa ce studiile sunt salvate
+    alegeFisier({ tip: 'high_school_diploma', id: d?.id, inainte: () => citire() || S.profil.pas >= 3 || SALVARI.studii(f, true) });
+  },
+  incarca: (b) => alegeFisier({ tip: b.dataset.tip, id: b.dataset.id }),
+  async 'sterge-doc'(b) {
+    if (!confirm(`Ștergi documentul „${b.dataset.nume}”?`)) return;
+    const r = await api('DELETE', '/api/documents/' + b.dataset.id, {});
+    if (!bun(r)) return;
+    S.doc = r.body;
+    S.profil.complet = false;
+    deseneaza();
+    mesaj('Documentul a fost șters.', 'bine');
+  },
+  filtru(b) { S.filtru = b.dataset.v; deseneaza(); $(`[data-fa=filtru][data-v="${S.filtru}"]`).focus(); },
+  tab(b) { S.tab = b.dataset.v; deseneaza(); $(`[data-fa=tab][data-v="${S.tab}"]`).focus(); },
+  async 'salveaza-program'(b) {
+    const p = programul(b.dataset.cod);
+    if (!bun(await api('PUT', `/api/programs/${p.cod}/salvat`, { salvat: !p.salvat }))) return;
+    p.salvat = !p.salvat;
+    b.setAttribute('aria-pressed', p.salvat);
+  },
+  async trimite(b) {
+    if (!confirm(`Trimiți candidatura la „${b.dataset.nume}”? După trimitere, profilul nu mai poate fi modificat.`)) return;
+    b.disabled = true;
+    const r = await api('POST', `/api/applications/${b.dataset.id}/trimite`, {});
+    if (bun(r) && await incarca()) { deseneaza(); mesaj(r.body.mesaj, 'bine'); } else b.disabled = false;
+  },
+  async 'sterge-ciorna'(b) {
+    if (!bun(await api('DELETE', '/api/applications/' + b.dataset.id, {})) || !await incarca()) return;
+    S.programe = null;
+    deseneaza();
+    mesaj('Ciorna a fost ștearsă.', 'bine');
+  },
+  'adauga-spec'() { S.nou.specialitati.push({ program: '', optiuni: [''] }); deseneaza(); },
+  'scoate-spec'(b) { S.nou.specialitati.splice(b.dataset.i, 1); deseneaza(); },
+  'adauga-optiune'(b) {
+    const s = S.nou.specialitati[b.dataset.i];
+    if (!s.program) return mesaj('Alege întâi programul de studii.');
+    if (s.optiuni.length >= finantari(programul(s.program)).length) return mesaj('Programul nu are alte opțiuni.');
+    s.optiuni.push('');
+    deseneaza();
+  },
+  anuleaza() { S.nou = null; location.hash = 'depunere'; },
+  'inapoi-creare'() { location.hash = 'creare/' + encodeURIComponent(S.nou.ciclu); },
+  ajutor: (b) => mesaj(AJUTOR[b.dataset.v], 'info'),
+};
+$('#candidat').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fa]');
+  if (!b) return;
+  if (b.tagName === 'A') e.preventDefault();
+  ACTIUNI_CANDIDAT[b.dataset.fa](b);
+});
+$('#candidat').addEventListener('input', (e) => {
+  if (!('cauta' in e.target.dataset)) return;
+  S.cauta = e.target.value;
+  $('#programe-lista').innerHTML = listaPrograme();
+});
+$('#candidat').addEventListener('change', (e) => {
+  const el = e.target;
+  const ce = el.dataset.schimb;
+  if (ce === 'alt-document' && el.value) { alegeFisier({ tip: el.value }); el.value = ''; }
+  if (ce === 'notificari') localStorage.setItem('roadmitere-notificari', el.checked ? 'da' : 'nu');
+  if (ce === 'cazare') S.nou.cazare = el.checked;
+  if (ce !== 'nou') return;
+  const s = S.nou.specialitati[el.dataset.i];
+  if (el.dataset.ce === 'universitate') { S.nou.universitate = el.value; S.nou.specialitati = [{ program: '', optiuni: [''] }]; }
+  if (el.dataset.ce === 'program') Object.assign(s, { program: el.value, optiuni: [finantari(programul(el.value))[0] ?? ''] });
+  if (el.dataset.ce === 'optiune') s.optiuni[el.dataset.j] = el.value;
+  deseneaza();
+  $('#' + el.id)?.focus();
+});
+
+// ---------- operator si administrator ----------
 const PANOURI = {
   operator: { dosare: ['Dosare', showDosare], programe: ['Programe', showStaffPrograms] },
   admin: { conturi: ['Conturi', showConturi], programe: ['Programe', showStaffPrograms], reguli: ['Documente cerute', showReguli], jurnal: ['Jurnal', showJurnal] },
 };
-let staffRol = '';
+const ROLURI = { candidate: 'Candidat', operator: 'Operator', admin: 'Administrator' };
 let staffPrograms = [];
 const continut = (html) => { $('#staff-content').innerHTML = html; };
+$('#staff .iesire').innerHTML = ic('iesire', 22) + 'Deconectare';
 
-function startStaff(rol) {
-  staffRol = rol;
-  $('#staff-panel').hidden = false;
-  $('#v-cont .intro p').textContent = rol === 'admin' ? 'Conturi, programe și reguli. Dosarele candidaților nu se văd de aici.' : 'Dosarele trimise la facultatea ta.';
-  $('#staff-tabs').innerHTML = Object.entries(PANOURI[rol]).map(([id, [nume]]) => `<button type="button" data-staff="${id}">${nume}</button>`).join('');
-  staffTab(Object.keys(PANOURI[rol])[0]);
+function pornesteStaff() {
+  const taburi = PANOURI[S.eu.rol];
+  arata();
+  $('#staff-sub').textContent = S.eu.rol === 'admin' ? 'Conturi, programe și reguli. Dosarele candidaților nu se văd de aici.' : 'Dosarele trimise la facultatea ta.';
+  $('#staff-tabs').innerHTML = Object.entries(taburi).map(([id, [t]]) => `<button type="button" data-staff="${id}">${t}</button>`).join('');
+  return staffTab(Object.keys(taburi)[0]);
 }
 function staffTab(id) {
   document.querySelectorAll('[data-staff]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.staff === id));
-  const [nume, arata] = PANOURI[staffRol][id];
-  $('#account-title').textContent = nume;
-  profileMessage('');
-  return arata();
+  const [t, deschide] = PANOURI[S.eu.rol][id];
+  $('#staff-titlu').textContent = t;
+  mesaj('');
+  return deschide();
 }
 $('#staff-tabs').onclick = (e) => { const b = e.target.closest('[data-staff]'); if (b) staffTab(b.dataset.staff); };
 
-async function citeste(path) {
-  const r = await api('GET', path);
-  return raspunsBun(r) ? r.body : null;
+async function citeste(url) {
+  const r = await api('GET', url);
+  return bun(r) ? r.body : null;
 }
-
-// un camp de formular; optiuni = lista pentru select
-function camp(nume, eticheta, valoare = '', { tip = 'text', optiuni, atribute = '' } = {}) {
-  const id = 's-' + nume;
-  const control = optiuni
-    ? `<select id="${id}" name="${nume}" aria-describedby="${id}-e">${optiuni.map((o) => { const [v, t] = [o].flat(); return `<option value="${esc(v)}"${String(v) === String(valoare) ? ' selected' : ''}>${esc(t ?? v)}</option>`; }).join('')}</select>`
-    : `<input id="${id}" name="${nume}" type="${tip}" value="${esc(valoare)}" aria-describedby="${id}-e" ${atribute}>`;
-  return `<div class="f"><label for="${id}">${eticheta}</label><div class="input-wrap">${control}</div><div class="err" id="${id}-e"></div></div>`;
-}
-const formular = (id, titlu, campuri, buton) => `
-  <form class="profile-form staff-form modifica" id="${id}" novalidate>
-    <h2>${esc(titlu)}</h2><div class="profile-form-grid">${campuri}</div>
-    <div class="profile-actions"><button type="button" class="button-secondary" data-inapoi>Renunță</button><button type="submit" class="submit-button"><span>${buton}</span></button></div>
-  </form>`;
+const element = (titlu, randuri, actiune = '') => `<article class="card el"><div><h2 class="t16">${titlu}</h2>${randuri.map((x) => `<p>${x}</p>`).join('')}</div>${actiune}</article>`;
+const et = (text, clasa = '') => `<span class="et ${clasa}">${esc(text)}</span>`;
+const formular = (titlu, campuri, text) => `<form class="card fisa modifica" novalidate><h2>${esc(titlu)}</h2><div class="grila">${campuri}</div>
+  <div class="actiuni"><button type="button" class="actiune" data-inapoi>Renunță</button><button class="actiune plin">${text}</button></div></form>`;
 
 // trimite formularul, apoi se intoarce la lista cu mesajul primit
-function trimiteFormular(metoda, path, inapoi, date = (d) => d) {
+function trimiteFormular(metoda, url, inapoi, date = (d) => d) {
   const f = $('#staff-content form');
-  f.querySelector('[data-inapoi]').onclick = () => { profileMessage(''); inapoi(); };
-  f.onsubmit = (e) => { e.preventDefault(); submit(f, async (d) => {
-    const r = await api(metoda, path, date(d));
-    if (r.status === 401) return sessionExpired();
-    if (r.status >= 400) return showErrors(f, r.body);
+  $('[data-inapoi]', f).onclick = () => { mesaj(''); inapoi(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const r = await cuButonBlocat(f, () => api(metoda, url, date(dateForm(f))));
+    if (r.status === 401) return bun(r);
+    if (r.status >= 400) return arataErori(f, r.body);
     await inapoi();
-    profileMessage(r.body.mesaj, 'ok');
-  }); };
-  f.querySelector('input, select')?.focus();
+    mesaj(r.body.mesaj, 'bine');
+  };
+  $('input, select', f)?.focus();
 }
 
 async function showDosare() {
   const r = await citeste('/api/operator/applications');
   if (!r) return;
-  continut(`<p class="doc-intro">${esc(r.facultate ? r.universitate + ' · ' + r.facultate : 'Contul nu are încă o facultate.')}</p>` + (r.dosare.map((d) => `
-    <article class="list-item"><div>
-      <h2>${esc(d.candidat)}</h2><p>${esc(d.program)} (${esc(d.ciclu)}) · dosar ${esc(d.nr)}</p>
-      <p><span class="badge ${statusClasa(d.status)}">${esc(d.status)}</span> trimis pe ${dataOra(d.trimisaLa)}</p>
-    </div><button type="button" class="link-button primary" data-dosar="${d.id}">Deschide</button></article>`).join('') || '<p class="doc-intro">Niciun dosar trimis.</p>'));
+  continut(`<p class="intro">${esc(r.facultate ? r.universitate + ' · ' + r.facultate : 'Contul nu are încă o facultate.')}</p>` + (r.dosare.map((d) => element(esc(d.candidat),
+    [`${esc(d.program)} (${esc(d.ciclu)}) · dosar ${esc(d.nr)}`, `${et(d.status, ETICHETE[d.status][1])} trimis pe ${dataOra(d.trimisaLa)}`],
+    `<button type="button" class="actiune plin" data-dosar="${d.id}">Deschide</button>`)).join('') || '<p class="gol">Niciun dosar trimis.</p>'));
 }
 
 const ACTIUNI = { 'În verificare': 'Începe verificarea', 'Completări cerute': 'Cere completări', 'Validată': 'Validează dosarul', 'Respinsă': 'Respinge dosarul' };
@@ -1202,32 +1140,23 @@ async function showDosar(id) {
   const d = await citeste('/api/operator/applications/' + id);
   if (!d) return;
   const c = d.date;
-  continut(`
-    <p><button type="button" class="link-button" data-inapoi-dosare>Înapoi la dosare</button></p>
-    <article class="list-item"><div>
-      <h2>${esc(d.candidat)}</h2><p>${esc(d.program)} (${esc(d.ciclu)}) · ${esc(d.an)} · dosar ${esc(d.nr)}</p>
-      <p><span class="badge ${statusClasa(d.status)}">${esc(d.status)}</span> trimis pe ${dataOra(d.trimisaLa)}</p>${d.motiv ? `<p>Mesaj către candidat: ${esc(d.motiv)}</p>` : ''}
-    </div></article>
-    <div class="summary-grid">${[['E-mail', c.email], ['Telefon', c.telefon], ['Data nașterii', c.nastere], ['Cetățenie', c.cetatenie], ['Țara studiilor', c.tara], ['Liceu / colegiu', c.liceu],
-      ['Anul absolvirii', c.absolvire], ['Profil', c.profil], ['Bacalaureat', c.bac], ['Media generală', c.medie], ['Studii în străinătate', c.strainatate ? 'Da' : 'Nu']].map(([k, v]) => profileSummaryItem(k, v)).join('')}</div>
-    <h2 class="doc-intro">Documente trimise</h2>
-    ${d.documente.map((x) => `<article class="list-item"><div><h2>${esc(x.tip)}</h2><p>${esc(x.nume)}${x.versiune > 1 ? ' · versiunea ' + x.versiune : ''}</p></div>
-      <a class="link-button" href="/api/operator/documents/${x.id}" target="_blank" rel="noopener">Vezi</a></article>`).join('')}
-    ${d.urmatoare.length ? `<form class="profile-form staff-form modifica" novalidate>
-      ${d.urmatoare.includes('Respinsă') ? camp('motiv', 'Mesaj către candidat (la completări sau respingere)', '', { atribute: 'maxlength="500"' }) : ''}
-      <div class="doc-actions">${d.urmatoare.map((s) => `<button type="button" class="link-button ${s === 'Respinsă' ? 'danger' : 'primary'}" data-status="${s}">${ACTIUNI[s]}</button>`).join('')}</div>
-    </form>` : ''}`);
+  continut(`<p style="margin-bottom:16px"><button type="button" class="actiune" data-inapoi-dosare>Înapoi la dosare</button></p>
+    ${element(esc(d.candidat), [`${esc(d.program)} (${esc(d.ciclu)}) · ${esc(d.an)} · dosar ${esc(d.nr)}`, `${et(d.status, ETICHETE[d.status][1])} trimis pe ${dataOra(d.trimisaLa)}`, ...(d.motiv ? ['Mesaj către candidat: ' + esc(d.motiv)] : [])])}
+    <dl class="card">${[['E-mail', c.email], ['Telefon', c.telefon], ['Data nașterii', c.nastere], ['Cetățenie', c.cetatenie], ['Țara studiilor', c.tara], ['Liceu / colegiu', c.liceu],
+      ['Anul absolvirii', c.absolvire], ['Profil', c.profil], ['Bacalaureat', c.bac], ['Media generală', c.medie], ['Studii în străinătate', c.strainatate ? 'Da' : 'Nu']].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v || 'Necompletat')}</dd></div>`).join('')}</dl>
+    <h2 style="margin:24px 0 14px">Documente trimise</h2>
+    ${d.documente.map((x) => element(esc(x.tip), [esc(x.nume) + (x.versiune > 1 ? ' · versiunea ' + x.versiune : '')], `<a class="actiune" href="/api/operator/documents/${x.id}" target="_blank" rel="noopener">Vezi</a>`)).join('')}
+    ${d.urmatoare.length ? `<form class="card fisa modifica" novalidate>${d.urmatoare.includes('Respinsă') ? camp('motiv', 'Mesaj către candidat (la completări sau respingere)', '', { atribute: 'maxlength="500"' }) : ''}
+      <div class="actiuni">${d.urmatoare.map((s) => `<button type="button" class="actiune ${s === 'Respinsă' ? 'rau' : 'plin'}" data-status="${s}">${ACTIUNI[s]}</button>`).join('')}</div></form>` : ''}`);
   const f = $('#staff-content form');
   if (!f) return;
   f.onsubmit = (e) => e.preventDefault();
   f.querySelectorAll('[data-status]').forEach((b) => { b.onclick = async () => {
-    b.disabled = true;
-    const r = await api('POST', `/api/operator/applications/${id}/status`, { status: b.dataset.status, motiv: f.elements.motiv?.value ?? '' });
-    b.disabled = false;
-    if (r.status === 401) return sessionExpired();
-    if (r.status >= 400) return showErrors(f, r.body);
+    const r = await cuButonBlocat(f, () => api('POST', `/api/operator/applications/${id}/status`, { status: b.dataset.status, motiv: f.elements.motiv?.value ?? '' }));
+    if (r.status === 401) return bun(r);
+    if (r.status >= 400) return arataErori(f, r.body);
     await showDosar(id);
-    profileMessage(r.body.mesaj, 'ok');
+    mesaj(r.body.mesaj, 'bine');
   }; });
 }
 
@@ -1235,16 +1164,14 @@ async function showStaffPrograms() {
   const r = await citeste('/api/staff/programs');
   if (!r) return;
   staffPrograms = r.programe;
-  continut((staffRol === 'admin' ? '<p class="modifica"><button type="button" class="link-button primary" data-program="">Adaugă program</button></p>' : '') + (staffPrograms.map((p) => `
-    <article class="list-item"><div>
-      <h2>${esc(p.denumire)} (${esc(p.ciclu)})</h2><p>${esc(p.universitate)}<br>${esc(p.facultate)}</p>
-      <p><span class="badge ${p.stare === 'Activ' ? 'ok' : 'missing'}">${esc(p.stare)}</span> ${p.termen ? 'înscriere până la ' + ziua(p.termen) : 'fără termen'} · dosare trimise: ${p.dosare}</p>
-    </div><button type="button" class="link-button modifica" data-program="${esc(p.cod)}">Modifică</button></article>`).join('') || '<p class="doc-intro">Niciun program.</p>'));
+  continut((S.eu.rol === 'admin' ? '<p class="modifica" style="margin-bottom:16px"><button type="button" class="actiune plin" data-program="">Adaugă program</button></p>' : '') + (staffPrograms.map((p) => element(`${esc(p.denumire)} (${esc(p.ciclu)})`,
+    [esc(p.universitate) + '<br>' + esc(p.facultate), `${et(p.stare, p.stare === 'Activ' ? '' : 'gri')} ${p.termen ? 'înscriere până la ' + ziua(p.termen) : 'fără termen'} · dosare trimise: ${p.dosare}`],
+    `<button type="button" class="actiune modifica" data-program="${esc(p.cod)}">Modifică</button>`)).join('') || '<p class="gol">Niciun program.</p>'));
 }
 function editProgram(cod) {
-  const p = staffPrograms.find((x) => x.cod === cod) ?? { durata: 3, forma: 'Învățământ cu frecvență', limba: 'Română', finantare: 'Buget / Taxă', an: '2026-2027' };
-  const comune = camp('termen', 'Termen de înscriere (gol = fără)', p.termen ?? '', { tip: 'date' }) + camp('stare', 'Stare', p.stare, { optiuni: ['Activ', 'Inactiv'] });
-  continut(formular('program-form', cod ? p.denumire : 'Program nou', staffRol !== 'admin' ? comune :
+  const p = staffPrograms.find((x) => x.cod === cod) ?? { durata: 3, forma: FORMA, limba: 'Română', finantare: 'Buget / Taxă', an: AN };
+  const comune = camp('termen', 'Termen de înscriere (gol = fără)', p.termen, { tip: 'date' }) + camp('stare', 'Stare', p.stare, { optiuni: ['Activ', 'Inactiv'] });
+  continut(formular(cod ? p.denumire : 'Program nou', S.eu.rol !== 'admin' ? comune :
     (cod ? '' : camp('cod', 'Cod', '', { atribute: 'placeholder="PRG-AUR-002"' })) + camp('denumire', 'Denumire', p.denumire) + camp('universitate', 'Universitate', p.universitate) + camp('facultate', 'Facultate', p.facultate) +
     camp('oras', 'Oraș', p.oras) + camp('domeniu', 'Domeniu', p.domeniu) + camp('ciclu', 'Ciclu', p.ciclu, { optiuni: ['Licență', 'Master', 'Doctorat'] }) + camp('durata', 'Durata (ani)', p.durata, { tip: 'number', atribute: 'min="1" max="6"' }) +
     camp('forma', 'Forma de învățământ', p.forma) + camp('limba', 'Limba', p.limba) + camp('finantare', 'Finanțare', p.finantare) + camp('an', 'An universitar', p.an) + comune, 'Salvează'));
@@ -1254,17 +1181,15 @@ function editProgram(cod) {
 async function showConturi() {
   const r = await citeste('/api/admin/users');
   if (!r) return;
-  continut('<p class="modifica"><button type="button" class="link-button primary" data-cont-nou>Adaugă cont</button></p>' + r.conturi.map((c) => `
-    <article class="list-item"><div>
-      <h2>${esc(c.email)}</h2><p>${esc(ROLURI[c.rol])}${c.facultate ? ' · ' + esc(c.universitate) + ', ' + esc(c.facultate) : ''}</p>
-      <p><span class="badge ${c.activ ? 'ok' : 'missing'}">${c.activ ? 'Activ' : 'Dezactivat'}</span> creat pe ${dataOra(c.creatLa)}</p>
-    </div>${c.eu ? '' : `<button type="button" class="link-button modifica${c.activ ? ' danger' : ''}" data-cont="${c.id}" data-activ="${!c.activ}" data-nume="${esc(c.email)}">${c.activ ? 'Dezactivează' : 'Activează'}</button>`}</article>`).join(''));
+  continut('<p class="modifica" style="margin-bottom:16px"><button type="button" class="actiune plin" data-cont-nou>Adaugă cont</button></p>' + r.conturi.map((c) => element(esc(c.email),
+    [esc(ROLURI[c.rol]) + (c.facultate ? ' · ' + esc(c.universitate) + ', ' + esc(c.facultate) : ''), `${et(c.activ ? 'Activ' : 'Dezactivat', c.activ ? '' : 'gri')} creat pe ${dataOra(c.creatLa)}`],
+    c.eu ? '' : `<button type="button" class="actiune modifica${c.activ ? ' rau' : ''}" data-cont="${c.id}" data-activ="${!c.activ}" data-nume="${esc(c.email)}">${c.activ ? 'Dezactivează' : 'Activează'}</button>`)).join(''));
 }
 async function contNou() {
   const r = await citeste('/api/staff/programs');
   if (!r) return;
   const facultati = [...new Map(r.programe.map((p) => [p.universitate + '|' + p.facultate, p.universitate + ' · ' + p.facultate]))];
-  continut(formular('cont-form', 'Cont nou pentru personal', camp('email', 'E-mail', '', { tip: 'email' }) + camp('parola', 'Parolă inițială', '', { tip: 'password', atribute: 'autocomplete="new-password"' }) +
+  continut(formular('Cont nou pentru personal', camp('email', 'E-mail', '', { tip: 'email' }) + camp('parola', 'Parolă inițială', '', { tip: 'password', atribute: 'autocomplete="new-password"' }) +
     camp('rol', 'Rol', 'operator', { optiuni: [['operator', 'Operator'], ['admin', 'Administrator']] }) + camp('facultate', 'Facultatea operatorului', '', { optiuni: [['', 'Selectează'], ...facultati] }), 'Creează contul'));
   trimiteFormular('POST', '/api/admin/users', showConturi, (d) => { const [universitate = '', facultate = ''] = d.facultate.split('|'); return { ...d, universitate, facultate }; });
 }
@@ -1275,14 +1200,12 @@ async function showReguli() {
   const r = await citeste('/api/admin/document-types');
   if (!r) return;
   reguli = r.tipuri;
-  continut(reguli.map((t) => `
-    <article class="list-item"><div><h2>${esc(t.denumire)}</h2>
-      <p><span class="badge ${t.activ ? 'ok' : 'missing'}">${t.activ ? 'Activ' : 'Inactiv'}</span> ${CERINTE[t.cerinta]} · maximum ${t.maxMb} MB</p>
-    </div><button type="button" class="link-button modifica" data-regula="${esc(t.cod)}">Modifică</button></article>`).join(''));
+  continut(reguli.map((t) => element(esc(t.denumire), [`${et(t.activ ? 'Activ' : 'Inactiv', t.activ ? '' : 'gri')} ${CERINTE[t.cerinta]} · maximum ${t.maxMb} MB`],
+    `<button type="button" class="actiune modifica" data-regula="${esc(t.cod)}">Modifică</button>`)).join(''));
 }
 function editRegula(cod) {
   const t = reguli.find((x) => x.cod === cod);
-  continut(formular('regula-form', t.denumire, camp('cerinta', 'Cerință', t.cerinta, { optiuni: Object.entries(CERINTE) }) + camp('maxMb', 'Mărime maximă (MB)', t.maxMb, { tip: 'number', atribute: 'min="1" max="10"' }) +
+  continut(formular(t.denumire, camp('cerinta', 'Cerință', t.cerinta, { optiuni: Object.entries(CERINTE) }) + camp('maxMb', 'Mărime maximă (MB)', t.maxMb, { tip: 'number', atribute: 'min="1" max="10"' }) +
     camp('activ', 'Stare', t.activ, { optiuni: [['true', 'Activ'], ['false', 'Inactiv']] }), 'Salvează'));
   trimiteFormular('PUT', '/api/admin/document-types/' + cod, showReguli, (d) => ({ ...d, activ: d.activ === 'true' }));
 }
@@ -1290,7 +1213,7 @@ function editRegula(cod) {
 async function showJurnal() {
   const r = await citeste('/api/admin/audit');
   if (!r) return;
-  continut(r.jurnal.map((j) => `<article class="list-item"><div><h2>${esc(j.actiune)}</h2><p>${esc(j.tinta)}</p><p>${dataOra(j.la)} · ${esc(j.cine)}</p></div></article>`).join('') || '<p class="doc-intro">Nicio acțiune încă.</p>');
+  continut(r.jurnal.map((j) => element(esc(j.actiune), [esc(j.tinta), `${dataOra(j.la)} · ${esc(j.cine)}`])).join('') || '<p class="gol">Nicio acțiune încă.</p>');
 }
 
 $('#staff-content').addEventListener('click', async (e) => {
@@ -1304,79 +1227,12 @@ $('#staff-content').addEventListener('click', async (e) => {
   if (d.regula) return editRegula(d.regula);
   if (!d.cont || (d.activ === 'false' && !confirm(`Dezactivezi contul ${d.nume}? Nu se va mai putea autentifica.`))) return;
   const r = await api('PUT', '/api/admin/users/' + d.cont, { activ: d.activ === 'true' });
-  if (!raspunsBun(r)) return;
+  if (!bun(r)) return;
   await showConturi();
-  profileMessage(r.body.mesaj, 'ok');
+  mesaj(r.body.mesaj, 'bine');
 });
 
-// dupa creare mergem la login cu e-mailul deja scris
-$('#v-register').onsubmit = (e) => { e.preventDefault(); submit(e.target, async (d) => {
-  const r = await api('POST', '/api/register', d);
-  if (r.status !== 201) return showErrors(e.target, r.body);
-  e.target.reset(); showErrors(e.target, {});
-  const l = $('#v-login');
-  l.elements.email.value = d.email;
-  showErrors(l, { eroare: 'Contul a fost creat. Confirmarea e-mailului este simulată în demo. Te poți autentifica.' }, 'ok');
-  show('login');
-  l.elements.parola.focus();
-}); };
-
-$('#logout').onclick = async () => {
-  await api('POST', '/api/logout', {});
-  clearAuthForm($('#v-login'));
-  clearAuthForm($('#v-register'));
-  show('login');
-};
-
-document.querySelectorAll('[data-demo]').forEach((b) => b.onclick = () => {
-  $('#v-login').elements.email.value = b.dataset.demo;
-  $('#v-login').elements.parola.value = 'demo1234';
-  $('#v-login').requestSubmit();
-});
-document.querySelectorAll('[data-go]').forEach((a) => a.onclick = (e) => {
-  e.preventDefault();
-  if (a.dataset.go === 'register') clearAuthForm($('#v-register'));
-  if (a.dataset.go === 'login') clearAuthForm($('#v-login'));
-  show(a.dataset.go);
-});
-
-document.querySelectorAll('[data-toggle-password]').forEach((button) => {
-  button.addEventListener('click', () => {
-    const input = button.closest('.input-wrap').querySelector('input');
-    const visible = input.type === 'text';
-    input.type = visible ? 'password' : 'text';
-    button.setAttribute('aria-pressed', String(!visible));
-    button.setAttribute('aria-label', visible ? 'Afișează parola' : 'Ascunde parola');
-  });
-});
-
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  localStorage.setItem('admitere360-theme', theme);
-  document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
-    const dark = theme === 'dark';
-    button.setAttribute('aria-label', dark ? 'Activează modul luminos' : 'Activează modul întunecat');
-    button.title = dark ? 'Mod luminos' : 'Mod întunecat';
-    button.innerHTML = dark
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3m-3.6-6.4-2.1 2.1M6.7 17.3l-2.1 2.1m12.8 0-2.1-2.1M6.7 6.7 4.6 4.6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg>';
-  });
-}
-
-const savedTheme = localStorage.getItem('admitere360-theme');
-const initialTheme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-applyTheme(initialTheme);
-document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
-  button.onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-});
-
-// la Back/Forward browserul poate arata pagina veche din memorie, asa ca verificam iar sesiunea
-addEventListener('pageshow', (e) => { if (e.persisted) start(); });
-
-// „Începe dosarul” de pe pagina principala duce la #cont-nou; pe site-ul doar pentru vizualizare ramanem la conturile demo
-start().then(() => {
-  if (location.hash === '#cont-nou' && !$('#v-login').hidden && !document.body.classList.contains('view-only')) show('register');
-});
+porneste();
 </script>
 </body>
 </html>

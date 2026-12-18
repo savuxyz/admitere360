@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { createPool, getProfileByUserId } from './src/db/postgres.js';
@@ -14,6 +14,10 @@ const PAGINI = {
   '/cont': readFileSync(new URL('./public/index.html', import.meta.url)),
 };
 const OG = readFileSync(new URL('./public/og.png', import.meta.url));
+// iconitele, imaginile si fontul din Figma, folosite de /cont
+const TIPURI = { svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' };
+const FIGMA = new Map(readdirSync(new URL('./public/figma/', import.meta.url)).filter((f) => TIPURI[f.split('.').pop()])
+  .map((f) => [`/figma/${f}`, [TIPURI[f.split('.').pop()], readFileSync(new URL(`./public/figma/${f}`, import.meta.url))]]));
 const SCHEMA = ['001_initial_schema.sql', '002_documents.sql', '003_applications.sql', '004_staff.sql']
   .map((f) => readFileSync(new URL(`./sql/${f}`, import.meta.url), 'utf8')).join('\n');
 // fisierele incarcate stau aici, nu in public/ si nu pe GitHub
@@ -339,6 +343,11 @@ export function createApp(db, { documentsDir = DOCUMENTS_DIR, doarVizualizare = 
     if (req.method === 'GET' && path === '/og.png') {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
       return res.end(OG);
+    }
+    if (req.method === 'GET' && FIGMA.has(path)) {
+      const [tip, fisier] = FIGMA.get(path);
+      res.writeHead(200, { 'Content-Type': tip, 'Cache-Control': 'public, max-age=86400' });
+      return res.end(fisier);
     }
     const doc = documente(req.method, path) ?? candidaturi(req.method, path) ?? staff(req.method, path);
     const handler = doc?.handler ?? routes[`${req.method} ${path}`];
