@@ -964,6 +964,10 @@ test('ADMITERE-75: pagina are metadata, iar imaginea linkului se deschide', asyn
   // fiecare iconita ceruta in pagina exista in fisier
   const svg = await iconite.text();
   for (const [, nume] of (await (await fetch(base + '/cont')).text()).matchAll(/\bic\('([\w]+)'/g)) assert.ok(svg.includes(`id="${nume}"`), nume);
+  for (const [, fisier, nume] of html.matchAll(/(\/figma\/[\w.-]+)(?:#(\w+))?/g)) {
+    if (nume) assert.ok(svg.includes(`id="${nume}"`), nume);
+    else assert.equal((await fetch(base + fisier)).status, 200, fisier);
+  }
   assert.equal((await fetch(base + '/figma/lipsa.svg')).status, 404);
   const r = await fetch(base + '/og.png');
   assert.equal(r.headers.get('content-type'), 'image/png');
