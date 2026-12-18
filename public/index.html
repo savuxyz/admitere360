@@ -815,6 +815,8 @@ function cardCandidatura(a) {
 
 // ---------- depunerea dosarului: universitate, specialitati, optiuni ----------
 const FORMA = 'Învățământ cu frecvență';
+// „IF (Învățământ cu frecvență)” din baza se scrie ca in Figma, fara prescurtare
+const forma = (f) => esc((f ?? FORMA).replace(/^\w+ \((.+)\)$/, '$1'));
 const codLimba = (l = '') => ({ 'Română': 'RO', 'Engleză': 'EN', 'Franceză': 'FR', 'Germană': 'DE', 'Maghiară': 'HU' }[l] ?? l.slice(0, 2));
 // candidaturile unui ciclu la o universitate formeaza un dosar
 function dosareTrimise() {
@@ -828,7 +830,7 @@ function cardDosar(lista) {
   const ciorna = lista.every((x) => x.status === 'Ciornă');
   const stare = ciorna ? 'În lucru' : lista.some((x) => ['Trimisă', 'În verificare'].includes(x.status)) ? 'În curs de validare' : ETICHETE[a.status][0];
   return `<section class="card uni"><header><span class="patrat">${ic('banca', 28)}</span><b>${esc(a.universitate)}</b><em>${stare.toUpperCase()}</em></header>
-    <ol class="lista">${optiuniDosar(lista).map((o, i) => `<li><span>${i + 1}. ${esc(o.a.denumire)}</span><span>${esc(o.a.forma ?? FORMA)} / ${esc(o.finantare)}</span><span>${esc(codLimba(o.a.limba ?? programul(o.a.program)?.limba))}</span></li>`).join('')}</ol>
+    <ol class="lista">${optiuniDosar(lista).map((o, i) => `<li><span>${i + 1}. ${esc(o.a.denumire)}</span><span>${forma(o.a.forma)} / ${esc(o.finantare)}</span><span>${esc(codLimba(o.a.limba ?? programul(o.a.program)?.limba))}</span></li>`).join('')}</ol>
     <footer>Admitere: ${esc(a.ciclu)} | Anul de studii: ${esc(a.an)}${ciorna ? `<a class="mini modifica" href="#creare/${encodeURIComponent(a.ciclu + '/' + a.universitate)}">Editează</a>` : `<a class="mini" href="#candidaturi">Vezi</a>`}</footer></section>`;
 }
 
@@ -855,7 +857,7 @@ function ecranCreare() {
     const cheie = (x) => x.facultate + '|' + x.denumire;
     const libere = ale.filter((x) => x.cod === s.program || !n.specialitati.some((y) => y.program === x.cod));
     const nume = [...new Map(libere.map((x) => [cheie(x), x.denumire]))].map(([k, t]) => [libere.find((x) => cheie(x) === k && (x.cod === s.program || !p || cheie(p) !== k)).cod, t]);
-    const opt = (j) => [['', 'Selectează'], ...finantari(p).filter((f) => f === s.optiuni[j] || !s.optiuni.includes(f)).map((f) => [f, `${p.forma ?? FORMA} / ${f}`])];
+    const opt = (j) => [['', 'Selectează'], ...finantari(p).filter((f) => f === s.optiuni[j] || !s.optiuni.includes(f)).map((f) => [f, `${forma(p.forma)} / ${f}`])];
     return `<div class="spec"><b>Specialitate Nr.${i + 1}${i ? `<button type="button" class="mini" data-fa="scoate-spec" data-i="${i}">Șterge</button>` : ''}</b>
       ${alege(`spec-${i}`, 'Program de studii', s.program, [['', 'Selectează'], ...nume], `data-i="${i}" data-ce="program"`)}
       <div class="doi">${alege(`limba-${i}`, 'Limba de studii', s.program, p ? libere.filter((x) => cheie(x) === cheie(p)).map((x) => [x.cod, x.limba]) : [['', '']], `data-i="${i}" data-ce="program"`)}
@@ -886,7 +888,7 @@ function ecranPrevizualizare() {
       <p class="ac">Acorduri suplimentare</p><label class="bifa"><input type="checkbox" data-schimb="cazare"${n.cazare ? ' checked' : ''}>Am nevoie de cazare</label></section>
     <div class="jos-dreapta" style="margin-top:21px;gap:12px"><button type="button" class="mini" data-fa="inapoi-creare">Anulează</button><button class="mini plin">Salvați datele${ic('sageata', 11)}</button></div></form>`;
 }
-const randuriOrdine = () => S.nou.ordine.map((o, i) => { const p = programul(o.program); return `<li data-i="${i}"><button type="button" aria-label="Opțiunea ${i + 1}, ${esc(p.denumire)}: mută cu săgețile sus și jos">${ic('puncte', 10)}${ic('puncte', 10)}</button><span>${i + 1}. ${esc(p.denumire)}</span><span>${esc(p.forma ?? FORMA)} / ${esc(o.finantare)}</span><span>${esc(codLimba(p.limba))}</span></li>`; }).join('');
+const randuriOrdine = () => S.nou.ordine.map((o, i) => { const p = programul(o.program); return `<li data-i="${i}"><button type="button" aria-label="Opțiunea ${i + 1}, ${esc(p.denumire)}: mută cu săgețile sus și jos">${ic('puncte', 10)}${ic('puncte', 10)}</button><span>${i + 1}. ${esc(p.denumire)}</span><span>${forma(p.forma)} / ${esc(o.finantare)}</span><span>${esc(codLimba(p.limba))}</span></li>`; }).join('');
 function muta(de, la) {
   const o = S.nou.ordine;
   if (la < 0 || la >= o.length || la === de) return false;
@@ -1173,7 +1175,8 @@ async function showStaffPrograms() {
 }
 function editProgram(cod) {
   const p = staffPrograms.find((x) => x.cod === cod) ?? { durata: 3, forma: FORMA, limba: 'Română', finantare: 'Buget / Taxă', an: AN };
-  const comune = camp('termen', 'Termen de înscriere (gol = fără)', p.termen, { tip: 'date' }) + camp('stare', 'Stare', p.stare, { optiuni: ['Activ', 'Inactiv'] });
+  const comune = camp('inscriereDeLa', 'Înscrierea începe (gol = fără)', p.inscriereDeLa, { tip: 'date' }) + camp('termen', 'Termen de înscriere (gol = fără)', p.termen, { tip: 'date' }) +
+    camp('regulament', 'Link regulament', p.regulament, { tip: 'url', atribute: 'placeholder="https://"' }) + camp('stare', 'Stare', p.stare, { optiuni: ['Activ', 'Inactiv'] });
   continut(formular(cod ? p.denumire : 'Program nou', S.eu.rol !== 'admin' ? comune :
     (cod ? '' : camp('cod', 'Cod', '', { atribute: 'placeholder="PRG-AUR-002"' })) + camp('denumire', 'Denumire', p.denumire) + camp('universitate', 'Universitate', p.universitate) + camp('facultate', 'Facultate', p.facultate) +
     camp('oras', 'Oraș', p.oras) + camp('domeniu', 'Domeniu', p.domeniu) + camp('ciclu', 'Ciclu', p.ciclu, { optiuni: ['Licență', 'Master', 'Doctorat'] }) + camp('durata', 'Durata (ani)', p.durata, { tip: 'number', atribute: 'min="1" max="6"' }) +
